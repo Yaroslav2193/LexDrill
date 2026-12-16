@@ -676,7 +676,8 @@
       listQuery: "",
       checkCat: "vocab",
       checkOnlyUnlearned: true,
-      currentCheckItem: null
+      currentCheckItem: null,
+      defShowRu: true
     };
 
     const stage = document.getElementById("stage");
@@ -1005,16 +1006,67 @@
       const pool = DB.definitions_quiz;
       const idx = Math.floor(Math.random() * pool.length);
       const item = pool[idx];
+      const showRu = !!state.defShowRu;
       const others = shuffle(pool.filter(x => x.term !== item.term)).slice(0, 3).map(x => x.def);
-      renderMcq(
-        "Слово ↔ Определение",
-        `<code>${item.term}</code>`,
-        `Перевод: ${item.ru}`,
-        [item.def, ...others],
-        item.def,
-        `<b>${item.term}</b> — ${item.def} (${item.ru})`,
-        `def_${idx}`
-      );
+      const shuffled = shuffle([item.def, ...others]);
+
+      stage.innerHTML = `
+        <div class="filter-row" style="margin-bottom: 12px;">
+          <button class="chip ${showRu ? "active" : ""}" id="defWithRuBtn">С переводом</button>
+          <button class="chip ${!showRu ? "active" : ""}" id="defNoRuBtn">Без перевода</button>
+        </div>
+        <div class="tag">${showRu ? "Слово ↔ Определение · С переводом" : "Слово ↔ Определение · Без перевода"}</div>
+        <div class="prompt-main"><code>${item.term}</code></div>
+        <div class="prompt-sub">${showRu ? `Перевод: ${item.ru}` : "Перевод скрыт — выбери определение по смыслу слова"}</div>
+        <div class="options" id="opts"></div>
+        <div id="fb"></div>
+      `;
+
+      document.getElementById("defWithRuBtn").onclick = () => {
+        state.defShowRu = true;
+        runDef();
+      };
+      document.getElementById("defNoRuBtn").onclick = () => {
+        state.defShowRu = false;
+        runDef();
+      };
+
+      const optsBox = document.getElementById("opts");
+      const fbBox = document.getElementById("fb");
+      const letters = ["A", "B", "C", "D"];
+      const explanation = `<b>${item.term}</b> — ${item.def} (${item.ru})`;
+      const itemId = `def_${idx}`;
+
+      shuffled.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = `${letters[i] || i + 1}. ${opt}`;
+        btn.onclick = () => {
+          const allBtns = optsBox.querySelectorAll("button");
+          allBtns.forEach(b => b.disabled = true);
+          const isOk = opt === item.def;
+          if (isOk) {
+            btn.classList.add("correct");
+            setLearned(itemId, true);
+            fbBox.className = "feedback ok";
+            fbBox.innerHTML = `<b>Верно (+10 XP).</b> ${explanation}`;
+          } else {
+            btn.classList.add("wrong");
+            allBtns.forEach(b => {
+              if (b.textContent.endsWith(item.def)) b.classList.add("correct");
+            });
+            fbBox.className = "feedback bad";
+            fbBox.innerHTML = `<b>Неверно.</b> ${explanation}`;
+          }
+          const nextBtn = document.createElement("button");
+          nextBtn.className = "btn";
+          nextBtn.style.marginTop = "10px";
+          nextBtn.textContent = "Дальше";
+          nextBtn.onclick = nextTask;
+          fbBox.appendChild(nextBtn);
+        };
+        optsBox.appendChild(btn);
+      });
     }
 
     function runIdiom() {
