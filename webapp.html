@@ -523,8 +523,9 @@
     <div class="topbar">
       <div class="brand">LexDrill</div>
       <div class="stats-pills">
-        <div class="pill" id="learnedPill">Выучено: 0 / 0</div>
-        <div class="pill" id="leftPill">Осталось: 0</div>
+        <div class="pill" id="wordsPill">Слова: 0 / 0</div>
+        <div class="pill" id="idiomsPill">Идиомы: 0 / 0</div>
+        <div class="pill" id="tasksPill">Задания: 0 / 0</div>
         <div class="pill" id="xpPill">XP: 0</div>
       </div>
     </div>
@@ -768,14 +769,38 @@
       return { total, learned, left, pct };
     }
 
+    function getGroupStats(catKeys) {
+      const pool = ALL_ITEMS.filter(x => catKeys.includes(x.cat));
+      const total = pool.length;
+      const learned = pool.filter(x => isLearned(x.id)).length;
+      const left = total - learned;
+      const pct = total ? Math.round((learned / total) * 100) : 0;
+      return { total, learned, left, pct };
+    }
+
     function updateHud() {
-      const st = getCatStats("all");
-      learnedPill.textContent = `Выучено: ${st.learned} / ${st.total}`;
-      leftPill.textContent = `Осталось: ${st.left}`;
+      const wordsSt = getGroupStats(["vocab"]);
+      const idiomsSt = getGroupStats(["idioms"]);
+      const tasksSt = getGroupStats([
+        "mcq",
+        "definitions_quiz",
+        "idioms_gap",
+        "idioms_context",
+        "prepositions",
+        "synonyms_antonyms",
+        "translations"
+      ]);
+      const allSt = getCatStats("all");
+
+      wordsPill.textContent = `Слова: ${wordsSt.learned}/${wordsSt.total} (ост. ${wordsSt.left})`;
+      idiomsPill.textContent = `Идиомы: ${idiomsSt.learned}/${idiomsSt.total} (ост. ${idiomsSt.left})`;
+      tasksPill.textContent = `Задания: ${tasksSt.learned}/${tasksSt.total} (${tasksSt.pct}%)`;
       xpPill.textContent = `XP: ${state.xp}`;
-      masterySummary.textContent = `Выучено ${st.learned} из ${st.total} (осталось ${st.left})`;
-      progText.textContent = `${st.pct}%`;
-      progBar.style.width = `${st.pct}%`;
+
+      masterySummary.textContent =
+        `Слова: ${wordsSt.learned}/${wordsSt.total} · Идиомы: ${idiomsSt.learned}/${idiomsSt.total} · Задания: ${tasksSt.learned}/${tasksSt.total} (${tasksSt.pct}%)`;
+      progText.textContent = `${tasksSt.pct}%`;
+      progBar.style.width = `${tasksSt.pct}%`;
     }
 
     function randItem(arr) {
@@ -793,6 +818,37 @@
 
     function renderMastery() {
       const allSt = getCatStats("all");
+      const wordsSt = getGroupStats(["vocab"]);
+      const idiomsSt = getGroupStats(["idioms"]);
+      const tasksSt = getGroupStats([
+        "mcq",
+        "definitions_quiz",
+        "idioms_gap",
+        "idioms_context",
+        "prepositions",
+        "synonyms_antonyms",
+        "translations"
+      ]);
+
+      const summaryCardsHtml = `
+        <div class="mastery-grid" style="margin-bottom:12px;">
+          <div class="cat-card">
+            <div class="cat-head"><span>Счётчик слов</span><span>${wordsSt.learned} / ${wordsSt.total}</span></div>
+            <div class="cat-meta">Выучено: <b>${wordsSt.learned}</b> · Осталось: <b>${wordsSt.left}</b> (${wordsSt.pct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${wordsSt.pct}%"></div></div>
+          </div>
+          <div class="cat-card">
+            <div class="cat-head"><span>Счётчик идиом</span><span>${idiomsSt.learned} / ${idiomsSt.total}</span></div>
+            <div class="cat-meta">Выучено: <b>${idiomsSt.learned}</b> · Осталось: <b>${idiomsSt.left}</b> (${idiomsSt.pct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${idiomsSt.pct}%"></div></div>
+          </div>
+          <div class="cat-card">
+            <div class="cat-head"><span>Общий прогресс по заданиям</span><span>${tasksSt.learned} / ${tasksSt.total}</span></div>
+            <div class="cat-meta">Выполнено/выучено: <b>${tasksSt.learned}</b> · Осталось: <b>${tasksSt.left}</b> (${tasksSt.pct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${tasksSt.pct}%"></div></div>
+          </div>
+        </div>
+      `;
 
       let catsHtml = `<div class="mastery-grid">`;
       CATEGORIES.forEach(c => {
@@ -854,6 +910,7 @@
           <button class="btn secondary" id="resetProgressBtn">Сбросить прогресс</button>
         </div>
 
+        ${summaryCardsHtml}
         ${catsHtml}
 
         <div style="margin-top: 16px;">
