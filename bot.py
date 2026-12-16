@@ -136,11 +136,23 @@ async def cmd_quiz(message: Message) -> None:
 
     if mode == "mcq" and DB.get("mcq"):
         item = random.choice(DB["mcq"])
-        options = list(item["options"])
-        random.shuffle(options)
-        correct_idx = options.index(item["answer"])
-        prompt = f"📝 <b>{item.get('block', 'MCQ')}</b>\n\n{item['sentence']}"
-        explanation = f"Правильный ответ: <b>{item['answer']}</b>"
+        raw_options = item.get("options", [])
+        if isinstance(raw_options, dict):
+            option_pairs = sorted(raw_options.items())
+            answer_key = str(item.get("answer", "")).strip().lower()
+            if answer_key not in raw_options:
+                raise ValueError(f"Вопрос MCQ №{item.get('num', '?')}: отсутствует вариант {answer_key}")
+            random.shuffle(option_pairs)
+            options = [value for _, value in option_pairs]
+            correct_idx = next(i for i, (key, _) in enumerate(option_pairs) if key == answer_key)
+            correct_answer = raw_options[answer_key]
+        else:
+            options = list(raw_options)
+            random.shuffle(options)
+            correct_answer = item["answer"]
+            correct_idx = options.index(correct_answer)
+        prompt = f"📝 <b>{item.get('block', 'MCQ')}</b>\\n\\n{item['sentence']}"
+        explanation = f"Правильный ответ: <b>{correct_answer}</b>"
 
     elif mode == "idiom_gap":
         item = random.choice(DB["idioms_gap"])
