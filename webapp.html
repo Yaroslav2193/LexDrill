@@ -1352,7 +1352,8 @@
           o && typeof o === "object" ? (o.text || o.label || o.value || String(o)) : String(o)
         );
       } else if (item.options && typeof item.options === "object") {
-        rawOpts = Object.values(item.options).map(String);
+        // Keep lettered options in A-B-C-D order, even if a key was absent in source data.
+        rawOpts = Object.keys(item.options).sort().map(k => String(item.options[k]));
       }
 
       let resolvedAnswer = "";
@@ -1360,15 +1361,21 @@
         resolvedAnswer = rawOpts[item.answer];
       } else if (typeof item.answer === "string") {
         const trimmed = item.answer.trim();
-        const letterMap = { a: 0, b: 1, c: 2, d: 3 };
-        if (
-          trimmed.length === 1 &&
-          letterMap[trimmed.toLowerCase()] !== undefined &&
-          rawOpts[letterMap[trimmed.toLowerCase()]] !== undefined
-        ) {
-          resolvedAnswer = rawOpts[letterMap[trimmed.toLowerCase()]];
+        const letter = trimmed.toLowerCase();
+        if (item.options && !Array.isArray(item.options) &&
+            typeof item.options === "object" && item.options[letter] !== undefined) {
+          resolvedAnswer = String(item.options[letter]);
         } else {
-          resolvedAnswer = trimmed;
+          const letterMap = { a: 0, b: 1, c: 2, d: 3 };
+          if (
+            trimmed.length === 1 &&
+            letterMap[letter] !== undefined &&
+            rawOpts[letterMap[letter]] !== undefined
+          ) {
+            resolvedAnswer = rawOpts[letterMap[letter]];
+          } else {
+            resolvedAnswer = trimmed;
+          }
         }
       }
 
