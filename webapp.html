@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LexDrill — Цветочный тренажёр</title>
+  <title>LexDrill</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg-1: #fff0f7;
       --bg-2: #ffe1ef;
       --bg-3: #ffd6ea;
-      --card: rgba(255, 255, 255, 0.92);
+      --card: rgba(255, 255, 255, 0.94);
       --pink: #ec4899;
       --pink-dark: #db2777;
-      --pink-deep: #be185d;
       --pink-soft: #fce7f3;
       --ink: #3b0d24;
       --muted: #7e4562;
@@ -44,7 +43,6 @@
       overflow-x: hidden;
     }
 
-    /* Фоновые декоративные векторные цветочки */
     .bg-flowers {
       position: fixed;
       inset: 0;
@@ -71,7 +69,6 @@
       50% { transform: translateY(-9px) rotate(8deg); }
     }
 
-    /* Слой взрыва векторных цветочков при нажатии */
     #flowerBurstLayer {
       position: fixed;
       inset: 0;
@@ -135,9 +132,6 @@
       padding: 8px 14px;
       border-radius: 14px;
       box-shadow: 0 6px 16px rgba(219, 39, 119, 0.09);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .grid-menu {
@@ -161,7 +155,6 @@
       cursor: pointer;
       box-shadow: 0 7px 18px rgba(219, 39, 119, 0.08);
       transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-      position: relative;
     }
 
     .menu-btn:hover {
@@ -224,9 +217,7 @@
     }
 
     .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      display: inline-block;
       background: var(--pink-soft);
       color: var(--pink-dark);
       font-size: 11px;
@@ -276,11 +267,6 @@
     .opt-btn:hover:not(:disabled) {
       border-color: var(--pink);
       background: var(--pink-soft);
-      transform: translateY(-1px);
-    }
-
-    .opt-btn:active:not(:disabled) {
-      transform: scale(0.98);
     }
 
     .opt-btn.ok {
@@ -318,7 +304,7 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.14s ease, box-shadow 0.16s ease;
+      transition: transform 0.14s ease;
     }
 
     .btn:active {
@@ -349,11 +335,6 @@
       outline: none;
     }
 
-    .input-box:focus {
-      border-color: var(--pink);
-      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.14);
-    }
-
     .item-row {
       padding: 10px 0;
       border-bottom: 1px solid var(--pink-soft);
@@ -378,7 +359,6 @@
   </style>
 </head>
 <body>
-  <!-- Декоративные фоновые SVG-цветочки -->
   <div class="bg-flowers" aria-hidden="true">
     <svg class="bg-flower" viewBox="0 0 64 64">
       <g fill="#ec4899">
@@ -439,7 +419,6 @@
     </svg>
   </div>
 
-  <!-- Контейнер для взрыва векторных цветочков -->
   <div id="flowerBurstLayer" aria-hidden="true"></div>
 
   <div class="wrap">
@@ -483,7 +462,6 @@
       } catch (_) {}
     }
 
-    // Генератор векторных цветочков (не эмодзи) при клике на кнопки
     const flowerPalettes = [
       { petal: "#ec4899", center: "#fde047" },
       { petal: "#f472b6", center: "#fef08a" },
@@ -596,128 +574,6 @@
       return sum > 0 ? sum : 2639;
     }
 
-    function pickOption(arr, idx) {
-      if (!Array.isArray(arr) || !arr.length) return "";
-      const item = arr[idx % arr.length];
-      if (typeof item === "string") return item;
-      if (item && typeof item === "object") {
-        return item.text || item.label || item.value || item.option || item.answer || String(Object.values(item)[0] || "");
-      }
-      return String(item);
-    }
-
-    function normalizeQuestion(raw, fallbackTitle, fallbackQuestion, fallbackAnswer) {
-      if (!raw || typeof raw !== "object") {
-        return {
-          title: fallbackTitle,
-          question: fallbackQuestion || "Вопрос не найден",
-          hint: "",
-          options: ["Вариант A", "Вариант B", "Вариант C", "Вариант D"],
-          answer: fallbackAnswer || "Вариант A"
-        };
-      }
-
-      const title = raw.block || raw.topic || raw.mode || raw.category || fallbackTitle;
-      const question =
-        raw.sentence ||
-        raw.question ||
-        raw.q ||
-        raw.prompt ||
-        raw.word ||
-        raw.term ||
-        raw.definition ||
-        fallbackQuestion ||
-        "Выберите правильный вариант";
-
-      const hint = raw.ru || raw.translation || raw.context || raw.explanation || "";
-
-      let opts = [];
-      if (Array.isArray(raw.options) && raw.options.length) {
-        opts = raw.options.map((o, i) => pickOption([o], 0) || `Вариант ${i + 1}`);
-      } else if (Array.isArray(raw.choices) && raw.choices.length) {
-        opts = raw.choices.map((o, i) => pickOption([o], 0) || `Вариант ${i + 1}`);
-      } else if (raw.options && typeof raw.options === "object") {
-        opts = Object.values(raw.options).map(String);
-      }
-
-      let ans = "";
-      if (typeof raw.answer === "number" && opts[raw.answer]) {
-        ans = opts[raw.answer];
-      } else if (typeof raw.correct === "number" && opts[raw.correct]) {
-        ans = opts[raw.correct];
-      } else if (typeof raw.answer === "string" && raw.answer.trim()) {
-        ans = raw.answer.trim();
-      } else if (typeof raw.correct_answer === "string" && raw.correct_answer.trim()) {
-        ans = raw.correct_answer.trim();
-      }
-
-      if (!opts.length && ans) {
-        opts = [ans, "Другой вариант", "Неверный вариант", "Иной смысл"];
-      } else if (!opts.length) {
-        opts = ["Вариант A", "Вариант B", "Вариант C", "Вариант D"];
-      }
-
-      if (!ans) {
-        ans = opts[0];
-      } else if (!opts.includes(ans)) {
-        opts = [ans, ...opts.slice(0, 3)];
-      }
-
-      return { title, question, hint, options: opts.slice(0, 4), answer: ans };
-    }
-
-    function renderQuizStage(badgeLabel, qObj, onNext) {
-      const stage = document.getElementById("stage");
-      const shuffled = [...qObj.options].sort(() => Math.random() - 0.5);
-      const letters = ["A", "B", "C", "D"];
-
-      stage.innerHTML = `
-        <div class="badge">${badgeLabel} • ${qObj.title}</div>
-        <div class="title-big">${qObj.question}</div>
-        ${qObj.hint ? `<div class="sub-text">${qObj.hint}</div>` : ""}
-        <div class="options" id="optList"></div>
-        <div class="feedback" id="fbBox"></div>
-        <div class="btn-row">
-          <button class="btn btn-pink" id="nextQBtn">Следующий вопрос →</button>
-        </div>
-      `;
-
-      const list = document.getElementById("optList");
-      const fb = document.getElementById("fbBox");
-      let locked = false;
-
-      shuffled.forEach((opt, i) => {
-        const b = document.createElement("button");
-        b.className = "opt-btn";
-        b.textContent = `${letters[i] || "•"}. ${opt}`;
-        b.onclick = (ev) => {
-          if (locked) return;
-          locked = true;
-          answered += 1;
-          fb.style.display = "block";
-          if (opt === qObj.answer) {
-            correct += 1;
-            xp += 10;
-            b.classList.add("ok");
-            fb.style.background = "var(--ok-bg)";
-            fb.style.color = "var(--ok-ink)";
-            fb.textContent = `Верно! (+10 XP) Ответ: ${qObj.answer}`;
-            const r = b.getBoundingClientRect();
-            spawnFlowerBurst(ev.clientX || r.left + r.width / 2, ev.clientY || r.top + r.height / 2, 16);
-          } else {
-            b.classList.add("bad");
-            fb.style.background = "var(--bad-bg)";
-            fb.style.color = "var(--bad-ink)";
-            fb.textContent = `Неверно. Правильный ответ: ${qObj.answer}`;
-          }
-          saveStats();
-        };
-        list.appendChild(b);
-      });
-
-      document.getElementById("nextQBtn").onclick = onNext;
-    }
-
     function getAllLexicon() {
       const out = [];
       (DB.vocab || []).forEach((v, idx) => {
@@ -754,11 +610,7 @@
       stage.innerHTML = `
         <div class="badge">Прогресс и Список слов/идиом</div>
         <div class="title-big">Всего в базе: ${getTotalItemsCount()} • Выучено: ${learnedIds.size}</div>
-        <div class="sub-text">Отмечай карточки как выученные или переключись на любой тренажёр сверху.</div>
-        <div class="btn-row" style="margin-bottom:14px;">
-          <button class="btn btn-pink" id="openMcqQuick">Открыть Тесты MCQ (115)</button>
-          <button class="btn btn-soft" id="resetProgBtn">Сбросить прогресс</button>
-        </div>
+        <div class="sub-text">Отмечай слова и идиомы как выученные вручную или переходи в нужный раздел.</div>
         <div>
           ${preview.map((x) => `
             <div class="item-row">
@@ -767,15 +619,6 @@
           `).join("")}
         </div>
       `;
-      document.getElementById("openMcqQuick").onclick = () => switchSection("mcq");
-      document.getElementById("resetProgBtn").onclick = () => {
-        learnedIds.clear();
-        xp = 0;
-        answered = 0;
-        correct = 0;
-        saveStats();
-        renderProgressSection();
-      };
     }
 
     function renderCheckSection() {
@@ -821,92 +664,174 @@
       };
     }
 
-    function renderMcqSection() {
-      const list = Array.isArray(DB.mcq) ? DB.mcq : [];
-      if (!list.length) {
-        document.getElementById("stage").innerHTML = `
-          <div class="badge">Тесты MCQ (115)</div>
-          <div class="sub-text">В <code>data.json</code> массив <code>mcq</code> пуст или отсутствует.</div>
-        `;
-        return;
-      }
-      const raw = list[Math.floor(Math.random() * list.length)];
-      const qObj = normalizeQuestion(raw, "MCQ", "Выберите правильный вариант", "");
-      renderQuizStage("Тесты MCQ", qObj, renderMcqSection);
-    }
-
     function renderDefsSection() {
       const defs = Array.isArray(DB.definitions) ? DB.definitions : [];
-      const lex = getAllLexicon().filter((x) => x.term && x.ru);
+      const lex = getAllLexicon().filter((x) => x.term || x.ru);
+      const stage = document.getElementById("stage");
+
       if (defs.length) {
-        const raw = defs[Math.floor(Math.random() * defs.length)];
-        renderQuizStage("Слово ↔ Определение", normalizeQuestion(raw, "Определение", "", ""), renderDefsSection);
+        const d = defs[Math.floor(Math.random() * defs.length)];
+        const term = d.term || d.word || "Слово";
+        const defText = d.definition || d.ru || d.meaning || "";
+        stage.innerHTML = `
+          <div class="badge">Слово ↔ Определение</div>
+          <div class="title-big">${term}</div>
+          <div class="quote-box">${defText}</div>
+          <div class="btn-row">
+            <button class="btn btn-pink" id="nextDef">Следующее определение →</button>
+          </div>
+        `;
+        document.getElementById("nextDef").onclick = renderDefsSection;
         return;
       }
+
       if (!lex.length) {
-        document.getElementById("stage").innerHTML = `<div class="sub-text">Нет данных для раздела «Слово ↔ Определение».</div>`;
+        stage.innerHTML = `<div class="sub-text">Нет определений в <code>data.json</code>.</div>`;
         return;
       }
-      const target = lex[Math.floor(Math.random() * lex.length)];
-      const distractors = lex
-        .filter((x) => x.term !== target.term)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, 3)
-        .map((x) => x.term);
-      renderQuizStage(
-        "Слово ↔ Определение",
-        {
-          title: "Подбери слово по значению",
-          question: target.ru,
-          hint: "",
-          options: [target.term, ...distractors],
-          answer: target.term
-        },
-        renderDefsSection
-      );
+
+      const item = lex[Math.floor(Math.random() * lex.length)];
+      stage.innerHTML = `
+        <div class="badge">Слово ↔ Определение</div>
+        <div class="title-big">${item.term}</div>
+        <div class="quote-box">${item.ru || "Определение не указано"}${item.ex ? `\n\n${item.ex}` : ""}</div>
+        <div class="btn-row">
+          <button class="btn btn-pink" id="nextDef">Следующее →</button>
+        </div>
+      `;
+      document.getElementById("nextDef").onclick = renderDefsSection;
     }
 
     function renderIdiomsContextSection() {
       const pool = [
         ...(Array.isArray(DB.idioms_context) ? DB.idioms_context : []),
-        ...(Array.isArray(DB.idioms_gap) ? DB.idioms_gap : [])
+        ...(Array.isArray(DB.idioms_gap) ? DB.idioms_gap : []),
+        ...(Array.isArray(DB.idioms) ? DB.idioms : [])
       ];
+      const stage = document.getElementById("stage");
       if (!pool.length) {
-        document.getElementById("stage").innerHTML = `<div class="sub-text">Задания по идиомам в контексте не найдены в <code>data.json</code>.</div>`;
+        stage.innerHTML = `<div class="sub-text">Нет материалов по идиомам в <code>data.json</code>.</div>`;
         return;
       }
       const raw = pool[Math.floor(Math.random() * pool.length)];
-      renderQuizStage("Идиомы в контексте", normalizeQuestion(raw, "Идиома", "", ""), renderIdiomsContextSection);
+      const title = typeof raw === "string" ? raw : (raw.idiom || raw.term || raw.phrase || "Идиома");
+      const body = typeof raw === "string" ? "" : (raw.sentence || raw.context || raw.ru || raw.meaning || raw.example || "");
+      stage.innerHTML = `
+        <div class="badge">Идиомы в контексте</div>
+        <div class="title-big">${title}</div>
+        ${body ? `<div class="quote-box">${body}</div>` : ""}
+        <div class="btn-row">
+          <button class="btn btn-pink" id="nextIdiomCtx">Следующая →</button>
+        </div>
+      `;
+      document.getElementById("nextIdiomCtx").onclick = renderIdiomsContextSection;
+    }
+
+    // Отдельный экран только для кнопки "Тесты MCQ (115)"
+    function renderMcqSection() {
+      const list = Array.isArray(DB.mcq) ? DB.mcq : [];
+      const stage = document.getElementById("stage");
+      if (!list.length) {
+        stage.innerHTML = `
+          <div class="badge">Тесты MCQ (115)</div>
+          <div class="sub-text">В <code>data.json</code> раздел <code>mcq</code> пуст или не найден.</div>
+        `;
+        return;
+      }
+
+      const raw = list[Math.floor(Math.random() * list.length)];
+      const block = (raw && (raw.block || raw.topic)) || "MCQ";
+      const question = (raw && (raw.sentence || raw.question || raw.q || raw.prompt)) || "Выберите правильный вариант";
+      const hint = (raw && (raw.ru || raw.translation || raw.explanation)) || "";
+
+      let opts = [];
+      if (raw && Array.isArray(raw.options) && raw.options.length) {
+        opts = raw.options.map((o) => (typeof o === "string" ? o : (o.text || o.label || String(o))));
+      } else if (raw && Array.isArray(raw.choices) && raw.choices.length) {
+        opts = raw.choices.map((o) => (typeof o === "string" ? o : (o.text || o.label || String(o))));
+      }
+
+      let answer = "";
+      if (raw) {
+        if (typeof raw.answer === "number" && opts[raw.answer]) answer = opts[raw.answer];
+        else if (typeof raw.answer === "string" && raw.answer.trim()) answer = raw.answer.trim();
+      }
+      if (!opts.length && answer) {
+        opts = [answer, "Вариант B", "Вариант C", "Вариант D"];
+      }
+      if (!answer && opts.length) {
+        answer = opts[0];
+      }
+
+      const shuffled = [...opts].sort(() => Math.random() - 0.5);
+      const letters = ["A", "B", "C", "D"];
+
+      stage.innerHTML = `
+        <div class="badge">Тесты MCQ • ${block}</div>
+        <div class="title-big">${question}</div>
+        ${hint ? `<div class="sub-text">${hint}</div>` : ""}
+        <div class="options" id="mcqOpts"></div>
+        <div class="feedback" id="mcqFb"></div>
+        <div class="btn-row">
+          <button class="btn btn-pink" id="nextMcq">Следующий тест →</button>
+        </div>
+      `;
+
+      const optsBox = document.getElementById("mcqOpts");
+      const fb = document.getElementById("mcqFb");
+      let locked = false;
+
+      shuffled.forEach((opt, i) => {
+        const b = document.createElement("button");
+        b.className = "opt-btn";
+        b.textContent = `${letters[i] || "•"}. ${opt}`;
+        b.onclick = (ev) => {
+          if (locked) return;
+          locked = true;
+          answered += 1;
+          fb.style.display = "block";
+          if (opt === answer) {
+            correct += 1;
+            xp += 10;
+            b.classList.add("ok");
+            fb.style.background = "var(--ok-bg)";
+            fb.style.color = "var(--ok-ink)";
+            fb.textContent = `Верно! (+10 XP) Ответ: ${answer}`;
+            const r = b.getBoundingClientRect();
+            spawnFlowerBurst(ev.clientX || r.left + r.width / 2, ev.clientY || r.top + r.height / 2, 16);
+          } else {
+            b.classList.add("bad");
+            fb.style.background = "var(--bad-bg)";
+            fb.style.color = "var(--bad-ink)";
+            fb.textContent = `Неверно. Правильный ответ: ${answer}`;
+          }
+          saveStats();
+        };
+        optsBox.appendChild(b);
+      });
+
+      document.getElementById("nextMcq").onclick = renderMcqSection;
     }
 
     function renderPrepsSection() {
       const list = Array.isArray(DB.prepositions) ? DB.prepositions : [];
+      const stage = document.getElementById("stage");
       if (!list.length) {
-        document.getElementById("stage").innerHTML = `<div class="sub-text">Задания с предлогами не найдены в <code>data.json</code>.</div>`;
+        stage.innerHTML = `<div class="sub-text">Раздел с предлогами пуст или отсутствует в <code>data.json</code>.</div>`;
         return;
       }
-      const raw = list[Math.floor(Math.random() * list.length)];
-      renderQuizStage("Предлоги", normalizeQuestion(raw, "Предлог", "", ""), renderPrepsSection);
-    }
-
-    function renderSynsSection() {
-      const list = Array.isArray(DB.synonyms_antonyms) ? DB.synonyms_antonyms : [];
-      if (!list.length) {
-        document.getElementById("stage").innerHTML = `<div class="sub-text">Задания по синонимам и антонимам не найдены в <code>data.json</code>.</div>`;
-        return;
-      }
-      const raw = list[Math.floor(Math.random() * list.length)];
-      renderQuizStage("Синонимы и Антонимы", normalizeQuestion(raw, "Синоним / Антоним", "", ""), renderSynsSection);
-    }
-
-    function renderTranslateSection() {
-      const list = Array.isArray(DB.translations) ? DB.translations : [];
-      if (!list.length) {
-        document.getElementById("stage").innerHTML = `<div class="sub-text">Задания на перевод предложений не найдены в <code>data.json</code>.</div>`;
-        return;
-      }
-      const raw = list[Math.floor(Math.random() * list.length)];
-      renderQuizStage("Перевод предложений", normalizeQuestion(raw, "Перевод", "", ""), renderTranslateSection);
+      const item = list[Math.floor(Math.random() * list.length)];
+      const head = typeof item === "string" ? item : (item.sentence || item.rule || item.prep || "Предлог");
+      const detail = typeof item === "string" ? "" : (item.ru || item.explanation || item.example || "");
+      stage.innerHTML = `
+        <div class="badge">Предлоги</div>
+        <div class="title-big">${head}</div>
+        ${detail ? `<div class="quote-box">${detail}</div>` : ""}
+        <div class="btn-row">
+          <button class="btn btn-pink" id="nextPrep">Следующее →</button>
+        </div>
+      `;
+      document.getElementById("nextPrep").onclick = renderPrepsSection;
     }
 
     function renderCocaSection() {
@@ -920,6 +845,48 @@
         <div class="title-big">Разбор рекламы Coca-Cola</div>
         <div class="quote-box">${text}</div>
       `;
+    }
+
+    function renderSynsSection() {
+      const list = Array.isArray(DB.synonyms_antonyms) ? DB.synonyms_antonyms : [];
+      const stage = document.getElementById("stage");
+      if (!list.length) {
+        stage.innerHTML = `<div class="sub-text">Раздел синонимов и антонимов пуст в <code>data.json</code>.</div>`;
+        return;
+      }
+      const item = list[Math.floor(Math.random() * list.length)];
+      const word = typeof item === "string" ? item : (item.word || item.term || "Слово");
+      const info = typeof item === "string" ? "" : (item.synonyms || item.antonyms || item.ru || JSON.stringify(item));
+      stage.innerHTML = `
+        <div class="badge">Синонимы и Антонимы</div>
+        <div class="title-big">${word}</div>
+        ${info ? `<div class="quote-box">${Array.isArray(info) ? info.join(", ") : info}</div>` : ""}
+        <div class="btn-row">
+          <button class="btn btn-pink" id="nextSyn">Следующее →</button>
+        </div>
+      `;
+      document.getElementById("nextSyn").onclick = renderSynsSection;
+    }
+
+    function renderTranslateSection() {
+      const list = Array.isArray(DB.translations) ? DB.translations : [];
+      const stage = document.getElementById("stage");
+      if (!list.length) {
+        stage.innerHTML = `<div class="sub-text">Раздел перевода предложений пуст в <code>data.json</code>.</div>`;
+        return;
+      }
+      const item = list[Math.floor(Math.random() * list.length)];
+      const src = typeof item === "string" ? item : (item.en || item.ru || item.sentence || "Предложение");
+      const tr = typeof item === "string" ? "" : (item.ru || item.en || item.translation || "");
+      stage.innerHTML = `
+        <div class="badge">Перевод предложений</div>
+        <div class="title-big">${src}</div>
+        ${tr ? `<div class="quote-box">${tr}</div>` : ""}
+        <div class="btn-row">
+          <button class="btn btn-pink" id="nextTr">Следующее →</button>
+        </div>
+      `;
+      document.getElementById("nextTr").onclick = renderTranslateSection;
     }
 
     function renderSearchSection() {
@@ -972,7 +939,6 @@
 
       const fn = map[sec] || renderProgressSection;
       fn();
-      document.getElementById("stage").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     document.querySelectorAll(".menu-btn").forEach((btn) => {
@@ -994,7 +960,7 @@
       .catch((err) => {
         document.getElementById("stage").innerHTML = `
           <div class="badge">Ошибка загрузки базы</div>
-          <div class="sub-text">Не удалось прочитать <code>data.json</code> (${err.message}). Проверьте, что файл лежит в той же папке, что и <code>webapp.html</code>.</div>
+          <div class="sub-text">Не удалось прочитать <code>data.json</code> (${err.message}).</div>
         `;
       });
   </script>
