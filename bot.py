@@ -4,8 +4,7 @@ import random
 import threading
 import time
 import urllib.request
-from datetime import date, timedelta
-from flask import Flask
+from flask import Flask, send_file
 import telebot
 from telebot import types
 
@@ -13,7 +12,10 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 if not BOT_TOKEN:
     raise RuntimeError("Не задана переменная окружения BOT_TOKEN!")
 
-DATA_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_PATH = os.path.join(BASE_DIR, "data.json")
+WEBAPP_PATH = os.path.join(BASE_DIR, "webapp.html")
+
 with open(DATA_PATH, "r", encoding="utf-8") as f:
     DATA = json.load(f)
 
@@ -26,33 +28,31 @@ WAITING_SEARCH = set()
 
 
 def get_stats(user_id: int) -> dict:
-    today = date.today().isoformat()
-    yesterday = (date.today() - timedelta(days=1)).isoformat()
     if user_id not in USER_STATS:
         USER_STATS[user_id] = {
             "xp": 0,
-            "streak": 1,
-            "last_active": today,
             "correct": 0,
             "total": 0,
             "session_done": 0,
             "session_goal": 10,
         }
-    st = USER_STATS[user_id]
-    if st["last_active"] != today:
-        if st["last_active"] == yesterday:
-            st["streak"] += 1
-        else:
-            st["streak"] = 1
-        st["last_active"] = today
-        st["session_done"] = 0
-    return st
+    return USER_STATS[user_id]
 
 
 def progress_bar(done: int, goal: int, length: int = 10) -> str:
     ratio = min(max(done / max(goal, 1), 0.0), 1.0)
     filled = int(round(ratio * length))
     return "🟩" * filled + "⬜" * (length - filled) + f" {done}/{goal}"
+
+
+def get_webapp_url() -> str:
+    explicit = os.environ.get("WEBAPP_URL", "").strip()
+    if explicit:
+        return explicit
+    base = (os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("KEEPALIVE_URL") or "").strip().rstrip("/")
+    if base:
+        return f"{base}/app"
+    return ""
 
 
 def main_menu_keyboard() -> types.ReplyKeyboardMarkup:
@@ -77,10 +77,9 @@ def render_header(user_id: int) -> str:
     st = get_stats(user_id)
     acc = int((st["correct"] / st["total"]) * 100) if st["total"] else 0
     return (
-        f"🔥 Серия: <b>{st['streak']} дн.</b>  |  "
         f"⚡ XP: <b>{st['xp']}</b>  |  "
         f"🎯 Точность: <b>{acc}%</b>\n"
-        f"Цель урока: {progress_bar(st['session_done'], st['session_goal'])}"
+        f"Прогресс: {progress_bar(st['session_done'], st['session_goal'])}"
     )
 
 
@@ -202,13 +201,19 @@ def handle_start(message):
     WAITING_TRANSLATION.discard(message.from_user.id)
     WAITING_SEARCH.discard(message.from_user.id)
     welcome = (
-        f"Привет, <b>{message.from_user.first_name or 'друг'}</b>! Добро пожаловать в <b>LexDrill</b> 🚀\n\n"
-        f"Здесь собраны слова, идиомы, определения, предлоги и экзаменационные задания по всем твоим материалам — "
-        f"в формате коротких заходов как в Duolingo.\n\n"
-        f"{render_header(message.from_user.id)}\n\n"
-        f"Выбирай режим в меню ниже и погнали готовиться к экзамену!"
+        f"<b>LexDrill</b>\n\n"
+        f"Тренажёр по словам, идиомам, определениям, предлогам, переводам и синонимам/антонимам.\n\n"
+        f"{render_header(message.from_user.id)}"
     )
+    webapp_url = get_webapp_url()
+    inline_kb = None
+    if webapp_url.startswith("https://"):
+        inline_kb = types.InlineKeyboardMarkup()
+        inline_kb.add(types.InlineKeyboardButton("📱 Открыть приложение", web_app=types.WebAppInfo(url=webapp_url)))
+
     bot.send_message(message.chat.id, welcome, reply_markup=main_menu_keyboard())
+    if inline_kb:
+        bot.send_message(message.chat.id, "Интерфейс приложения:", reply_markup=inline_kb)
 
 
 @bot.message_handler(func=lambda m: m.text == "📊 Мой прогресс")
@@ -217,12 +222,11 @@ def handle_stats(message):
     st = get_stats(uid)
     acc = int((st["correct"] / st["total"]) * 100) if st["total"] else 0
     msg = (
-        f"📊 <b>Твоя статистика в LexDrill</b>\n\n"
-        f"🔥 Серия дней подряд: <b>{st['streak']}</b>\n"
-        f"⚡ Набрано XP: <b>{st['xp']}</b>\n"
+        f"📊 <b>Статистика</b>\n\n"
+        f"⚡ XP: <b>{st['xp']}</b>\n"
         f"✅ Верных ответов: <b>{st['correct']} из {st['total']}</b> ({acc}%)\n"
-        f"🎯 Прогресс текущей цели: {progress_bar(st['session_done'], st['session_goal'])}\n\n"
-        f"В базе сейчас:\n"
+        f"🎯 Прогресс: {progress_bar(st['session_done'], st['session_goal'])}\n\n"
+        f"База:\n"
         f"• Слова и выражения: <b>{len(DATA['vocab'])}</b>\n"
         f"• Идиомы: <b>{len(DATA['idioms'])}</b>\n"
         f"• Определения: <b>{len(DATA['definitions_quiz'])}</b>\n"
@@ -300,25 +304,25 @@ def handle_answer_callback(call):
     if is_correct:
         st["correct"] += 1
         st["xp"] += 15
-        verdict = f"🎉 <b>Красава! +15 XP</b>\n{q['explanation']}"
+        verdict = f"✅ <b>Верно (+15 XP)</b>\n{q['explanation']}"
     else:
         chosen_text = q["options"][chosen_idx]
         verdict = (
-            f"😅 <b>Мимо!</b> Ты выбрал: <i>{chosen_text}</i>\n"
-            f"Разбор: {q['explanation']}"
+            f"❌ <b>Неверно.</b> Твой выбор: <i>{chosen_text}</i>\n"
+            f"{q['explanation']}"
         )
 
     if st["session_done"] >= st["session_goal"]:
-        st["xp"] += 30
+        st["xp"] += 25
         st["session_done"] = 0
-        verdict += "\n\n🏆 <b>Цель урока выполнена! Бонус +30 XP!</b>"
+        verdict += "\n\n🏆 <b>Серия завершена (+25 XP)</b>"
 
     try:
         bot.edit_message_reply_markup(call.message.chat.id, call.message.message_id, reply_markup=None)
     except Exception:
         pass
 
-    bot.answer_callback_query(call.id, "Верно! +15 XP" if is_correct else "Есть над чем подумать")
+    bot.answer_callback_query(call.id, "Верно" if is_correct else "Неверно")
     bot.send_message(call.message.chat.id, verdict)
 
     q_type = q["q_type"]
@@ -347,15 +351,15 @@ def handle_free_text(message):
                 matches.append(f"• <b>{v['term']}</b>{ipa_part} — {v['ru']} <i>({v['topic']})</i>")
                 if len(matches) >= 12:
                     break
-        for idx_i, idi in enumerate(DATA["idioms"]):
+        for idi in DATA["idioms"]:
             if len(matches) >= 12:
                 break
             if needle in idi["term"].lower() or needle in idi["ru"].lower():
                 matches.append(f"• 💬 <b>{idi['term']}</b> — {idi['ru']}")
         if matches:
-            bot.send_message(message.chat.id, "🔎 <b>Найдено в базе:</b>\n\n" + "\n".join(matches))
+            bot.send_message(message.chat.id, "🔎 <b>Найдено:</b>\n\n" + "\n".join(matches))
         else:
-            bot.send_message(message.chat.id, "Ничего не нашёл по этому запросу. Попробуй другое слово.")
+            bot.send_message(message.chat.id, "Ничего не найдено.")
         return
 
     if uid in WAITING_TRANSLATION:
@@ -370,7 +374,7 @@ def handle_free_text(message):
         if text.lower() in ("пропустить", "skip", "не знаю"):
             WAITING_TRANSLATION.discard(uid)
             reply = (
-                f"💡 <b>Эталонный перевод:</b>\n"
+                f"💡 <b>Эталон:</b>\n"
                 f"<code>{item['en_model']}</code>\n\n"
                 f"Ключевые выражения: <b>{', '.join(item['key_terms'])}</b>"
             )
@@ -386,22 +390,22 @@ def handle_free_text(message):
         if score_ratio >= 0.4:
             st["correct"] += 1
             st["xp"] += 25
-            verdict = f"🔥 <b>Отличный перевод! +25 XP</b>\n"
+            verdict = "✅ <b>Принято (+25 XP)</b>\n"
         else:
             st["xp"] += 5
-            verdict = f"📝 <b>Принято! +5 XP</b> (сверься с эталоном, чтобы закрепить лексику)\n"
+            verdict = "📝 <b>Принято (+5 XP)</b>\n"
 
         reply = (
             f"{verdict}\n"
             f"<b>Твой вариант:</b> <i>{text}</i>\n"
-            f"<b>Эталонный вариант:</b>\n<code>{item['en_model']}</code>\n\n"
-            f"Опорная лексика: <b>{', '.join(item['key_terms'])}</b>"
+            f"<b>Эталон:</b>\n<code>{item['en_model']}</code>\n\n"
+            f"Ключевые выражения: <b>{', '.join(item['key_terms'])}</b>"
         )
         bot.send_message(message.chat.id, reply)
         ask_translation_question(message.chat.id, uid)
         return
 
-    bot.send_message(message.chat.id, "Выбери режим в меню ниже 👇", reply_markup=main_menu_keyboard())
+    bot.send_message(message.chat.id, "Выбери режим в меню 👇", reply_markup=main_menu_keyboard())
 
 
 app = Flask(__name__)
@@ -411,6 +415,11 @@ app = Flask(__name__)
 @app.route("/ping")
 def ping():
     return "LexDrill alive", 200
+
+
+@app.route("/app")
+def serve_webapp():
+    return send_file(WEBAPP_PATH, mimetype="text/html; charset=utf-8")
 
 
 def run_flask():
