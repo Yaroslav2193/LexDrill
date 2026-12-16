@@ -1012,7 +1012,13 @@
     }
 
     function renderMcq(tag, mainHtml, subHtml, options, correctAnswer, explanation, itemId) {
-      const shuffled = shuffle(options);
+      const safeOpts = Array.isArray(options) && options.length
+        ? options.map(String)
+        : ["Вариант A", "Вариант B", "Вариант C", "Вариант D"];
+      const shuffled = shuffle(safeOpts);
+      const norm = (s) => String(s || "").replace(/^[A-Da-d][.)]\s*/, "").trim().toLowerCase();
+      const targetNorm = norm(correctAnswer);
+
       stage.innerHTML = `
         <div class="tag">${tag}</div>
         <div class="prompt-main">${mainHtml}</div>
@@ -1027,11 +1033,12 @@
       shuffled.forEach((opt, idx) => {
         const btn = document.createElement("button");
         btn.className = "opt-btn";
+        btn.dataset.optValue = opt;
         btn.textContent = `${letters[idx] || idx + 1}. ${opt}`;
         btn.onclick = () => {
           const allBtns = optsBox.querySelectorAll("button");
           allBtns.forEach(b => b.disabled = true);
-          const isOk = opt === correctAnswer;
+          const isOk = norm(opt) === targetNorm || norm(btn.textContent) === targetNorm;
           if (isOk) {
             btn.classList.add("correct");
             if (itemId) setLearned(itemId, true);
@@ -1041,7 +1048,7 @@
           } else {
             btn.classList.add("wrong");
             allBtns.forEach(b => {
-              if (b.textContent.endsWith(correctAnswer)) b.classList.add("correct");
+              if (norm(b.dataset.optValue) === targetNorm) b.classList.add("correct");
             });
             fbBox.className = "feedback bad";
             fbBox.innerHTML = `<b>Неверно.</b> ${explanation}`;
@@ -1270,20 +1277,64 @@
     }
 
     function runMcq() {
-      const pool = DB.mcq || [];
+      const pool = Array.isArray(DB.mcq) ? DB.mcq : [];
       if (!pool.length) {
         stage.innerHTML = `<div class="prompt-sub">Раздел MCQ пуст.</div>`;
         return;
       }
       const idx = Math.floor(Math.random() * pool.length);
-      const item = pool[idx];
+      const item = pool[idx] || {};
+
+      let rawOpts = [];
+      if (Array.isArray(item.options)) {
+        rawOpts = item.options.map(o =>
+          o && typeof o === "object" ? (o.text || o.label || o.value || String(o)) : String(o)
+        );
+      } else if (Array.isArray(item.choices)) {
+        rawOpts = item.choices.map(o =>
+          o && typeof o === "object" ? (o.text || o.label || o.value || String(o)) : String(o)
+        );
+      } else if (item.options && typeof item.options === "object") {
+        rawOpts = Object.values(item.options).map(String);
+      }
+
+      let resolvedAnswer = "";
+      if (typeof item.answer === "number" && rawOpts[item.answer] !== undefined) {
+        resolvedAnswer = rawOpts[item.answer];
+      } else if (typeof item.answer === "string") {
+        const trimmed = item.answer.trim();
+        const letterMap = { a: 0, b: 1, c: 2, d: 3 };
+        if (
+          trimmed.length === 1 &&
+          letterMap[trimmed.toLowerCase()] !== undefined &&
+          rawOpts[letterMap[trimmed.toLowerCase()]] !== undefined
+        ) {
+          resolvedAnswer = rawOpts[letterMap[trimmed.toLowerCase()]];
+        } else {
+          resolvedAnswer = trimmed;
+        }
+      }
+
+      if (!rawOpts.length && resolvedAnswer) {
+        rawOpts = [resolvedAnswer, "Вариант B", "Вариант C", "Вариант D"];
+      }
+      if (!resolvedAnswer && rawOpts.length) {
+        resolvedAnswer = rawOpts[0];
+      }
+
+      const rawText = String(
+        item.sentence || item.question || item.q || item.prompt || "Выберите правильный вариант"
+      );
+      const formattedText = rawText
+        .replace(/_{3,}/g, (m) => `<b>${m}</b>`);
+
       renderMcq(
-        item.block || "Тесты MCQ",
-        item.sentence.replace("______", "<b>______</b>").replace("___", "<b>___</b>"),
+        item.block || item.topic || "Тесты MCQ",
+        formattedText,
         `Вопрос №${item.num || idx + 1}`,
-        item.options || [],
-        item.answer,
-        `Правильный ответ: <b>${item.answer}</b>`,
+        rawOpts,
+        resolvedAnswer,
+        `Правильный ответ: <b>${resolvedAnswer}</b>`,
         `mcq_${idx}`
       );
     }
