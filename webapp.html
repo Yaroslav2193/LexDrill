@@ -65,6 +65,44 @@
     .peony-3 { bottom: 16%; right: -28px; width: 132px; height: 132px; transform: rotate(24deg); opacity: 0.6; }
     .peony-4 { bottom: -22px; left: 8%; width: 140px; height: 140px; transform: rotate(-10deg); opacity: 0.68; }
 
+    #flowerBurstLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      overflow: hidden;
+    }
+
+    .burst-petal-flower {
+      position: absolute;
+      width: var(--size, 22px);
+      height: var(--size, 22px);
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+      opacity: 1;
+      animation: flowerPop var(--dur, 720ms) cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 3px 8px rgba(183, 66, 117, 0.24));
+    }
+
+    @keyframes flowerPop {
+      0% {
+        transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) scale(0.3) rotate(0deg);
+        opacity: 1;
+      }
+      65% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(
+          calc(var(--x) + var(--dx) - 50%),
+          calc(var(--y) + var(--dy) - 50%)
+        ) scale(var(--end-scale, 1.08)) rotate(var(--rot, 145deg));
+        opacity: 0;
+      }
+    }
+
     .app {
       position: relative;
       z-index: 1;
@@ -432,45 +470,6 @@
       padding: 14px;
       margin-bottom: 12px;
     }
-  
-    #flowerBurstLayer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 9999;
-      overflow: hidden;
-    }
-
-    .burst-petal-flower {
-      position: absolute;
-      width: var(--size, 22px);
-      height: var(--size, 22px);
-      left: 0;
-      top: 0;
-      transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
-      opacity: 1;
-      animation: flowerPop var(--dur, 720ms) cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
-      will-change: transform, opacity;
-      filter: drop-shadow(0 3px 8px rgba(183, 66, 117, 0.24));
-    }
-
-    @keyframes flowerPop {
-      0% {
-        transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) scale(0.3) rotate(0deg);
-        opacity: 1;
-      }
-      65% {
-        opacity: 1;
-      }
-      100% {
-        transform: translate(
-          calc(var(--x) + var(--dx) - 50%),
-          calc(var(--y) + var(--dy) - 50%)
-        ) scale(var(--end-scale, 1.08)) rotate(var(--rot, 145deg));
-        opacity: 0;
-      }
-    }
-
   </style>
 </head>
 <body>
@@ -518,7 +517,6 @@
     </svg>
   </div>
 
-  
   <div id="flowerBurstLayer" aria-hidden="true"></div>
 
   <div class="app">
@@ -1014,11 +1012,7 @@
     }
 
     function renderMcq(tag, mainHtml, subHtml, options, correctAnswer, explanation, itemId) {
-      const safeOpts = Array.isArray(options) && options.length ? options.map(String) : ["Вариант A", "Вариант B", "Вариант C", "Вариант D"];
-      const shuffled = shuffle(safeOpts);
-      const norm = (s) => String(s || "").trim().toLowerCase();
-      const targetNorm = norm(correctAnswer);
-
+      const shuffled = shuffle(options);
       stage.innerHTML = `
         <div class="tag">${tag}</div>
         <div class="prompt-main">${mainHtml}</div>
@@ -1033,24 +1027,21 @@
       shuffled.forEach((opt, idx) => {
         const btn = document.createElement("button");
         btn.className = "opt-btn";
-        btn.dataset.optValue = opt;
         btn.textContent = `${letters[idx] || idx + 1}. ${opt}`;
-        btn.onclick = (ev) => {
+        btn.onclick = () => {
           const allBtns = optsBox.querySelectorAll("button");
           allBtns.forEach(b => b.disabled = true);
-          const isOk = norm(opt) === targetNorm;
+          const isOk = opt === correctAnswer;
           if (isOk) {
             btn.classList.add("correct");
             if (itemId) setLearned(itemId, true);
             else { state.xp += 15; saveProgress(); updateHud(); }
             fbBox.className = "feedback ok";
             fbBox.innerHTML = `<b>Верно (+10 XP).</b> ${explanation}`;
-            const r = btn.getBoundingClientRect();
-            spawnFlowerBurst(ev.clientX || r.left + r.width / 2, ev.clientY || r.top + r.height / 2, 16);
           } else {
             btn.classList.add("wrong");
             allBtns.forEach(b => {
-              if (norm(b.dataset.optValue) === targetNorm) b.classList.add("correct");
+              if (b.textContent.endsWith(correctAnswer)) b.classList.add("correct");
             });
             fbBox.className = "feedback bad";
             fbBox.innerHTML = `<b>Неверно.</b> ${explanation}`;
@@ -1279,55 +1270,20 @@
     }
 
     function runMcq() {
-      const pool = Array.isArray(DB.mcq) ? DB.mcq : [];
+      const pool = DB.mcq || [];
       if (!pool.length) {
         stage.innerHTML = `<div class="prompt-sub">Раздел MCQ пуст.</div>`;
         return;
       }
       const idx = Math.floor(Math.random() * pool.length);
-      const item = pool[idx] || {};
-
-      let rawOpts = [];
-      if (Array.isArray(item.options)) {
-        rawOpts = item.options.map(o => (o && typeof o === "object" ? (o.text || o.label || o.value || String(o)) : String(o)));
-      } else if (Array.isArray(item.choices)) {
-        rawOpts = item.choices.map(o => (o && typeof o === "object" ? (o.text || o.label || o.value || String(o)) : String(o)));
-      } else if (item.options && typeof item.options === "object") {
-        rawOpts = Object.values(item.options).map(String);
-      }
-
-      let resolvedAnswer = "";
-      if (typeof item.answer === "number" && rawOpts[item.answer] !== undefined) {
-        resolvedAnswer = rawOpts[item.answer];
-      } else if (typeof item.answer === "string") {
-        const trimmed = item.answer.trim();
-        const letterMap = { a: 0, b: 1, c: 2, d: 3 };
-        if (trimmed.length === 1 && letterMap[trimmed.toLowerCase()] !== undefined && rawOpts[letterMap[trimmed.toLowerCase()]] !== undefined) {
-          resolvedAnswer = rawOpts[letterMap[trimmed.toLowerCase()]];
-        } else {
-          resolvedAnswer = trimmed;
-        }
-      }
-
-      if (!rawOpts.length && resolvedAnswer) {
-        rawOpts = [resolvedAnswer, "Вариант B", "Вариант C", "Вариант D"];
-      }
-      if (!resolvedAnswer && rawOpts.length) {
-        resolvedAnswer = rawOpts[0];
-      }
-
-      const rawText = String(item.sentence || item.question || item.q || item.prompt || "Выберите правильный вариант");
-      const formattedText = rawText.replace("______", "<b>______</b>").replace("___", "<b>___</b>");
-      const subParts = [`Вопрос №${item.num || idx + 1}`];
-      if (item.ru) subParts.push(item.ru);
-
+      const item = pool[idx];
       renderMcq(
-        item.block || item.topic || "Тесты MCQ",
-        formattedText,
-        subParts.join(" · "),
-        rawOpts,
-        resolvedAnswer,
-        `Правильный ответ: <b>${resolvedAnswer}</b>`,
+        item.block || "Тесты MCQ",
+        item.sentence.replace("______", "<b>______</b>").replace("___", "<b>___</b>"),
+        `Вопрос №${item.num || idx + 1}`,
+        item.options || [],
+        item.answer,
+        `Правильный ответ: <b>${item.answer}</b>`,
         `mcq_${idx}`
       );
     }
@@ -1375,25 +1331,6 @@
     document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.onclick = () => switchMode(btn.dataset.mode);
     });
-
-    async function initApp() {
-      stage.innerHTML = `<div class="prompt-sub">Загрузка базы слов и идиом...</div>`;
-      try {
-        const resp = await fetch("./data.json", { cache: "no-store" });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        DB = await resp.json();
-        buildCatalog();
-        updateHud();
-        nextTask();
-      } catch (err) {
-        stage.innerHTML = `
-          <div class="tag">Ошибка загрузки</div>
-          <div class="prompt-main">Не удалось загрузить <code>data.json</code></div>
-          <div class="prompt-sub">Убедись, что файл <code>data.json</code> лежит рядом с <code>webapp.html</code> и открыт через веб-сервер (HTTP/HTTPS), а не как локальный <code>file://</code>.</div>
-        `;
-      }
-    }
-
 
     const flowerPalettes = [
       { petal: "#e872a4", center: "#fde047" },
@@ -1461,7 +1398,25 @@
       spawnFlowerBurst(x, y, btn.classList.contains("mode-btn") ? 12 : 9);
     });
 
-        initApp();
+    async function initApp() {
+      stage.innerHTML = `<div class="prompt-sub">Загрузка базы слов и идиом...</div>`;
+      try {
+        const resp = await fetch("./data.json", { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        DB = await resp.json();
+        buildCatalog();
+        updateHud();
+        nextTask();
+      } catch (err) {
+        stage.innerHTML = `
+          <div class="tag">Ошибка загрузки</div>
+          <div class="prompt-main">Не удалось загрузить <code>data.json</code></div>
+          <div class="prompt-sub">Убедись, что файл <code>data.json</code> лежит рядом с <code>webapp.html</code> и открыт через веб-сервер (HTTP/HTTPS), а не как локальный <code>file://</code>.</div>
+        `;
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
