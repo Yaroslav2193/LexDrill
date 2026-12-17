@@ -13063,214 +13063,9 @@
       "ru": "беспорядок, нагромождение"
     },
     {
-      "num": 1,
-      "term": "pervasive",
-      "letter": "U",
-      "def": "Ключ в таблице сопоставления: буква U",
-      "ru": "Таблица №1 · Ответ: U"
-    },
-    {
-      "num": 2,
-      "term": "conspicuous consumption",
-      "letter": "F",
-      "def": "Ключ в таблице сопоставления: буква F",
-      "ru": "Таблица №2 · Ответ: F"
-    },
-    {
-      "num": 3,
-      "term": "planned obsolescence",
-      "letter": "O",
-      "def": "Ключ в таблице сопоставления: буква O",
-      "ru": "Таблица №3 · Ответ: O"
-    },
-    {
-      "num": 4,
-      "term": "disposable income",
-      "letter": "CC",
-      "def": "Ключ в таблице сопоставления: буква CC",
-      "ru": "Таблица №4 · Ответ: CC"
-    },
-    {
-      "num": 5,
-      "term": "bandwagon effect",
-      "letter": "H",
-      "def": "Ключ в таблице сопоставления: буква H",
-      "ru": "Таблица №5 · Ответ: H"
-    },
-    {
-      "num": 6,
-      "term": "to alienate",
-      "letter": "X",
-      "def": "Ключ в таблице сопоставления: буква X",
-      "ru": "Таблица №6 · Ответ: X"
-    },
-    {
-      "num": 7,
-      "term": "hedonism",
-      "letter": "W",
-      "def": "Ключ в таблице сопоставления: буква W",
-      "ru": "Таблица №7 · Ответ: W"
-    },
-    {
-      "num": 8,
-      "term": "FOMO",
-      "letter": "Q",
-      "def": "Ключ в таблице сопоставления: буква Q",
-      "ru": "Таблица №8 · Ответ: Q"
-    },
-    {
-      "num": 9,
-      "term": "kitsch",
-      "letter": "T",
-      "def": "Ключ в таблице сопоставления: буква T",
-      "ru": "Таблица №9 · Ответ: T"
-    },
-    {
-      "num": 10,
-      "term": "to counterfeit",
-      "letter": "Z",
-      "def": "Ключ в таблице сопоставления: буква Z",
-      "ru": "Таблица №10 · Ответ: Z"
-    },
-    {
-      "num": 11,
-      "term": "face value",
-      "letter": "G",
-      "def": "Ключ в таблице сопоставления: буква G",
-      "ru": "Таблица №11 · Ответ: G"
-    },
-    {
-      "num": 12,
-      "term": "mortgage",
-      "letter": "BB",
-      "def": "Ключ в таблице сопоставления: буква BB",
-      "ru": "Таблица №12 · Ответ: BB"
-    },
-    {
-      "num": 13,
-      "term": "overdrawn account",
-      "letter": "R",
-      "def": "Ключ в таблице сопоставления: буква R",
-      "ru": "Таблица №13 · Ответ: R"
-    },
-    {
-      "num": 14,
-      "term": "to haggle",
-      "letter": "N",
-      "def": "Ключ в таблице сопоставления: буква N",
-      "ru": "Таблица №14 · Ответ: N"
-    },
-    {
-      "num": 15,
-      "term": "to splash out on",
-      "letter": "AA",
-      "def": "Ключ в таблице сопоставления: буква AA",
-      "ru": "Таблица №15 · Ответ: AA"
-    },
-    {
-      "num": 16,
-      "term": "to scrape by",
-      "letter": "I",
-      "def": "Ключ в таблице сопоставления: буква I",
-      "ru": "Таблица №16 · Ответ: I"
-    },
-    {
-      "num": 17,
-      "term": "recession",
-      "letter": "K",
-      "def": "Ключ в таблице сопоставления: буква K",
-      "ru": "Таблица №17 · Ответ: K"
-    },
-    {
-      "num": 18,
-      "term": "aggregate demand",
-      "letter": "V",
-      "def": "Ключ в таблице сопоставления: буква V",
-      "ru": "Таблица №18 · Ответ: V"
-    },
-    {
-      "num": 19,
-      "term": "incentive",
-      "letter": "L",
-      "def": "Ключ в таблице сопоставления: буква L",
-      "ru": "Таблица №19 · Ответ: L"
-    },
-    {
-      "num": 20,
-      "term": "externality",
-      "letter": "D",
-      "def": "Ключ в таблице сопоставления: буква D",
-      "ru": "Таблица №20 · Ответ: D"
-    },
-    {
-      "num": 21,
-      "term": "to keep up with the Joneses",
-      "letter": "DD",
-      "def": "Ключ в таблице сопоставления: буква DD",
-      "ru": "Таблица №21 · Ответ: DD"
-    },
-    {
-      "num": 22,
-      "term": "squalor",
-      "letter": "E",
-      "def": "Ключ в таблице сопоставления: буква E",
-      "ru": "Таблица №22 · Ответ: E"
-    },
-    {
-      "num": 23,
-      "term": "opulence",
-      "letter": "S",
-      "def": "Ключ в таблице сопоставления: буква S",
-      "ru": "Таблица №23 · Ответ: S"
-    },
-    {
-      "num": 24,
-      "term": "inexorable",
-      "letter": "Y",
-      "def": "Ключ в таблице сопоставления: буква Y",
-      "ru": "Таблица №24 · Ответ: Y"
-    },
-    {
-      "num": 25,
-      "term": "touchstone",
-      "letter": "M",
-      "def": "Ключ в таблице сопоставления: буква M",
-      "ru": "Таблица №25 · Ответ: M"
-    },
-    {
-      "num": 26,
-      "term": "pastiche",
-      "letter": "A",
-      "def": "Ключ в таблице сопоставления: буква A",
-      "ru": "Таблица №26 · Ответ: A"
-    },
-    {
-      "num": 27,
-      "term": "to upend",
-      "letter": "C",
-      "def": "Ключ в таблице сопоставления: буква C",
-      "ru": "Таблица №27 · Ответ: C"
-    },
-    {
-      "num": 28,
-      "term": "docile",
-      "letter": "J",
-      "def": "Ключ в таблице сопоставления: буква J",
-      "ru": "Таблица №28 · Ответ: J"
-    },
-    {
-      "num": 29,
-      "term": "bogus",
-      "letter": "P",
-      "def": "Ключ в таблице сопоставления: буква P",
-      "ru": "Таблица №29 · Ответ: P"
-    },
-    {
-      "num": 30,
       "term": "the lion's share of",
-      "letter": "B",
-      "def": "Ключ в таблице сопоставления: буква B",
-      "ru": "Таблица №30 · Ответ: B"
+      "def": "The largest part or portion of something.",
+      "ru": ""
     }
   ],
   "idioms_gap": [
@@ -17253,181 +17048,241 @@
       "num": 1,
       "word": "pervasive",
       "letter": "U",
-      "definition": ""
+      "definition": "Existing or spreading everywhere; omnipresent.",
+      "term": "pervasive",
+      "ru": "вездесущий, повсеместный"
     },
     {
       "num": 2,
       "word": "conspicuous consumption",
       "letter": "F",
-      "definition": ""
+      "definition": "The practice of buying expensive things to show off wealth and status rather than to satisfy real needs.",
+      "term": "conspicuous consumption",
+      "ru": "показное потребление"
     },
     {
       "num": 3,
       "word": "planned obsolescence",
       "letter": "O",
-      "definition": ""
+      "definition": "The part of a product's design that deliberately limits its useful life so that consumers must replace it.",
+      "term": "planned obsolescence",
+      "ru": "запланированный износ"
     },
     {
       "num": 4,
       "word": "disposable income",
       "letter": "CC",
-      "definition": ""
+      "definition": "Money left after paying taxes and essential expenses, available for spending.",
+      "term": "disposable income",
+      "ru": "располагаемый доход"
     },
     {
       "num": 5,
       "word": "bandwagon effect",
       "letter": "H",
-      "definition": ""
+      "definition": "A tendency to buy something because many other people are buying it.",
+      "term": "bandwagon effect",
+      "ru": "эффект присоединения к большинству"
     },
     {
       "num": 6,
       "word": "to alienate",
       "letter": "X",
-      "definition": ""
+      "definition": "To make someone feel isolated or estranged from something.",
+      "term": "to alienate",
+      "ru": "отчуждать, отталкивать"
     },
     {
       "num": 7,
       "word": "hedonism",
       "letter": "W",
-      "definition": ""
+      "definition": "A belief that pleasure and enjoyment are the most important things in life.",
+      "term": "hedonism",
+      "ru": "гедонизм"
     },
     {
       "num": 8,
       "word": "FOMO",
       "letter": "Q",
-      "definition": ""
+      "definition": "The fear of missing out on something important or interesting that others are experiencing.",
+      "term": "FOMO",
+      "ru": "страх упустить важное"
     },
     {
       "num": 9,
       "word": "kitsch",
       "letter": "T",
-      "definition": ""
+      "definition": "Art or objects considered tasteless, cheap, or overly sentimental.",
+      "term": "kitsch",
+      "ru": "китч, безвкусица"
     },
     {
       "num": 10,
       "word": "to counterfeit",
       "letter": "Z",
-      "definition": ""
+      "definition": "To copy something illegally; to forge (e.g., money).",
+      "term": "to counterfeit",
+      "ru": "подделывать, фальсифицировать"
     },
     {
       "num": 11,
       "word": "face value",
       "letter": "G",
-      "definition": ""
+      "definition": "The value printed on a coin or banknote, not its market value.",
+      "term": "face value",
+      "ru": "номинальная стоимость"
     },
     {
       "num": 12,
       "word": "mortgage",
       "letter": "BB",
-      "definition": ""
+      "definition": "A legal agreement in which a bank lends money to buy property, with the property as security.",
+      "term": "mortgage",
+      "ru": "ипотека"
     },
     {
       "num": 13,
       "word": "overdrawn account",
       "letter": "R",
-      "definition": ""
+      "definition": "A situation in which a bank account has a negative balance because more money has been taken out than was available.",
+      "term": "overdrawn account",
+      "ru": "счёт с отрицательным балансом"
     },
     {
       "num": 14,
       "word": "to haggle",
       "letter": "N",
-      "definition": ""
+      "definition": "To bargain over a price; to negotiate.",
+      "term": "to haggle",
+      "ru": "торговаться"
     },
     {
       "num": 15,
       "word": "to splash out on",
       "letter": "AA",
-      "definition": ""
+      "definition": "To spend a lot of money on something, especially as a treat.",
+      "term": "to splash out on",
+      "ru": "потратиться на что-то, шиковать"
     },
     {
       "num": 16,
       "word": "to scrape by",
       "letter": "I",
-      "definition": ""
+      "definition": "To barely manage to survive financially; to struggle to make ends meet.",
+      "term": "to scrape by",
+      "ru": "едва перебиваться, сводить концы с концами"
     },
     {
       "num": 17,
       "word": "recession",
       "letter": "K",
-      "definition": ""
+      "definition": "A period of economic decline with reduced trade and industrial activity.",
+      "term": "recession",
+      "ru": "рецессия, спад экономики"
     },
     {
       "num": 18,
       "word": "aggregate demand",
       "letter": "V",
-      "definition": ""
+      "definition": "The total demand for goods and services in an economy at a given time.",
+      "term": "aggregate demand",
+      "ru": "совокупный спрос"
     },
     {
       "num": 19,
       "word": "incentive",
       "letter": "L",
-      "definition": ""
+      "definition": "Something that motivates or encourages a person to act.",
+      "term": "incentive",
+      "ru": "стимул, мотивация"
     },
     {
       "num": 20,
       "word": "externality",
       "letter": "D",
-      "definition": ""
+      "definition": "A side effect of an economic activity that affects third parties who did not choose to be involved.",
+      "term": "externality",
+      "ru": "внешние последствия"
     },
     {
       "num": 21,
       "word": "to keep up with the Joneses",
       "letter": "DD",
-      "definition": ""
+      "definition": "To try to match the lifestyle and possessions of neighbours or peers.",
+      "term": "to keep up with the Joneses",
+      "ru": "не отставать от соседей / окружения"
     },
     {
       "num": 22,
       "word": "squalor",
       "letter": "E",
-      "definition": ""
+      "definition": "The quality of being poor, dirty, and neglected; wretchedness.",
+      "term": "squalor",
+      "ru": "нищета, убожество"
     },
     {
       "num": 23,
       "word": "opulence",
       "letter": "S",
-      "definition": ""
+      "definition": "The state of being extremely wealthy and luxurious.",
+      "term": "opulence",
+      "ru": "богатство, роскошь, изобилие"
     },
     {
       "num": 24,
       "word": "inexorable",
       "letter": "Y",
-      "definition": ""
+      "definition": "Impossible to stop or reverse; relentless.",
+      "term": "inexorable",
+      "ru": "необратимый, безостановочный"
     },
     {
       "num": 25,
       "word": "touchstone",
       "letter": "M",
-      "definition": ""
+      "definition": "A standard or criterion by which something is judged; a test of quality.",
+      "term": "touchstone",
+      "ru": "пробный камень, критерий качества"
     },
     {
       "num": 26,
       "word": "pastiche",
       "letter": "A",
-      "definition": ""
+      "definition": "A work that imitates the style of other works; a stylistic collage.",
+      "term": "pastiche",
+      "ru": "пастиш, стилизация"
     },
     {
       "num": 27,
       "word": "to upend",
       "letter": "C",
-      "definition": ""
+      "definition": "To completely change or overturn something.",
+      "term": "to upend",
+      "ru": "переворачивать, кардинально менять"
     },
     {
       "num": 28,
       "word": "docile",
       "letter": "J",
-      "definition": ""
+      "definition": "Submissive; easily controlled.",
+      "term": "docile",
+      "ru": "послушный, покорный"
     },
     {
       "num": 29,
       "word": "bogus",
       "letter": "P",
-      "definition": ""
+      "definition": "Fake; not genuine.",
+      "term": "bogus",
+      "ru": "поддельный, фальшивый"
     },
     {
       "num": 30,
       "word": "the lion's share of",
       "letter": "B",
-      "definition": ""
+      "definition": "The largest part or portion of something.",
+      "term": "the lion's share of",
+      "ru": ""
     }
   ],
   "task1": [
@@ -17930,7 +17785,9 @@
       "idioms": 129,
       "tasks": 519
     },
-    "deduplication": "Дубликаты удалены по нормализованной английской форме; варианты перевода и тематические разделы объединены."
+    "deduplication": "Дубликаты удалены по нормализованной английской форме; варианты перевода и тематические разделы объединены.",
+    "definitions_quiz_count": 45,
+    "matching_table_count": 30
   },
   "vocabulary": [
     {
@@ -28951,214 +28808,9 @@
         "ru": "беспорядок, нагромождение"
       },
       {
-        "num": 1,
-        "term": "pervasive",
-        "letter": "U",
-        "def": "Ключ в таблице сопоставления: буква U",
-        "ru": "Таблица №1 · Ответ: U"
-      },
-      {
-        "num": 2,
-        "term": "conspicuous consumption",
-        "letter": "F",
-        "def": "Ключ в таблице сопоставления: буква F",
-        "ru": "Таблица №2 · Ответ: F"
-      },
-      {
-        "num": 3,
-        "term": "planned obsolescence",
-        "letter": "O",
-        "def": "Ключ в таблице сопоставления: буква O",
-        "ru": "Таблица №3 · Ответ: O"
-      },
-      {
-        "num": 4,
-        "term": "disposable income",
-        "letter": "CC",
-        "def": "Ключ в таблице сопоставления: буква CC",
-        "ru": "Таблица №4 · Ответ: CC"
-      },
-      {
-        "num": 5,
-        "term": "bandwagon effect",
-        "letter": "H",
-        "def": "Ключ в таблице сопоставления: буква H",
-        "ru": "Таблица №5 · Ответ: H"
-      },
-      {
-        "num": 6,
-        "term": "to alienate",
-        "letter": "X",
-        "def": "Ключ в таблице сопоставления: буква X",
-        "ru": "Таблица №6 · Ответ: X"
-      },
-      {
-        "num": 7,
-        "term": "hedonism",
-        "letter": "W",
-        "def": "Ключ в таблице сопоставления: буква W",
-        "ru": "Таблица №7 · Ответ: W"
-      },
-      {
-        "num": 8,
-        "term": "FOMO",
-        "letter": "Q",
-        "def": "Ключ в таблице сопоставления: буква Q",
-        "ru": "Таблица №8 · Ответ: Q"
-      },
-      {
-        "num": 9,
-        "term": "kitsch",
-        "letter": "T",
-        "def": "Ключ в таблице сопоставления: буква T",
-        "ru": "Таблица №9 · Ответ: T"
-      },
-      {
-        "num": 10,
-        "term": "to counterfeit",
-        "letter": "Z",
-        "def": "Ключ в таблице сопоставления: буква Z",
-        "ru": "Таблица №10 · Ответ: Z"
-      },
-      {
-        "num": 11,
-        "term": "face value",
-        "letter": "G",
-        "def": "Ключ в таблице сопоставления: буква G",
-        "ru": "Таблица №11 · Ответ: G"
-      },
-      {
-        "num": 12,
-        "term": "mortgage",
-        "letter": "BB",
-        "def": "Ключ в таблице сопоставления: буква BB",
-        "ru": "Таблица №12 · Ответ: BB"
-      },
-      {
-        "num": 13,
-        "term": "overdrawn account",
-        "letter": "R",
-        "def": "Ключ в таблице сопоставления: буква R",
-        "ru": "Таблица №13 · Ответ: R"
-      },
-      {
-        "num": 14,
-        "term": "to haggle",
-        "letter": "N",
-        "def": "Ключ в таблице сопоставления: буква N",
-        "ru": "Таблица №14 · Ответ: N"
-      },
-      {
-        "num": 15,
-        "term": "to splash out on",
-        "letter": "AA",
-        "def": "Ключ в таблице сопоставления: буква AA",
-        "ru": "Таблица №15 · Ответ: AA"
-      },
-      {
-        "num": 16,
-        "term": "to scrape by",
-        "letter": "I",
-        "def": "Ключ в таблице сопоставления: буква I",
-        "ru": "Таблица №16 · Ответ: I"
-      },
-      {
-        "num": 17,
-        "term": "recession",
-        "letter": "K",
-        "def": "Ключ в таблице сопоставления: буква K",
-        "ru": "Таблица №17 · Ответ: K"
-      },
-      {
-        "num": 18,
-        "term": "aggregate demand",
-        "letter": "V",
-        "def": "Ключ в таблице сопоставления: буква V",
-        "ru": "Таблица №18 · Ответ: V"
-      },
-      {
-        "num": 19,
-        "term": "incentive",
-        "letter": "L",
-        "def": "Ключ в таблице сопоставления: буква L",
-        "ru": "Таблица №19 · Ответ: L"
-      },
-      {
-        "num": 20,
-        "term": "externality",
-        "letter": "D",
-        "def": "Ключ в таблице сопоставления: буква D",
-        "ru": "Таблица №20 · Ответ: D"
-      },
-      {
-        "num": 21,
-        "term": "to keep up with the Joneses",
-        "letter": "DD",
-        "def": "Ключ в таблице сопоставления: буква DD",
-        "ru": "Таблица №21 · Ответ: DD"
-      },
-      {
-        "num": 22,
-        "term": "squalor",
-        "letter": "E",
-        "def": "Ключ в таблице сопоставления: буква E",
-        "ru": "Таблица №22 · Ответ: E"
-      },
-      {
-        "num": 23,
-        "term": "opulence",
-        "letter": "S",
-        "def": "Ключ в таблице сопоставления: буква S",
-        "ru": "Таблица №23 · Ответ: S"
-      },
-      {
-        "num": 24,
-        "term": "inexorable",
-        "letter": "Y",
-        "def": "Ключ в таблице сопоставления: буква Y",
-        "ru": "Таблица №24 · Ответ: Y"
-      },
-      {
-        "num": 25,
-        "term": "touchstone",
-        "letter": "M",
-        "def": "Ключ в таблице сопоставления: буква M",
-        "ru": "Таблица №25 · Ответ: M"
-      },
-      {
-        "num": 26,
-        "term": "pastiche",
-        "letter": "A",
-        "def": "Ключ в таблице сопоставления: буква A",
-        "ru": "Таблица №26 · Ответ: A"
-      },
-      {
-        "num": 27,
-        "term": "to upend",
-        "letter": "C",
-        "def": "Ключ в таблице сопоставления: буква C",
-        "ru": "Таблица №27 · Ответ: C"
-      },
-      {
-        "num": 28,
-        "term": "docile",
-        "letter": "J",
-        "def": "Ключ в таблице сопоставления: буква J",
-        "ru": "Таблица №28 · Ответ: J"
-      },
-      {
-        "num": 29,
-        "term": "bogus",
-        "letter": "P",
-        "def": "Ключ в таблице сопоставления: буква P",
-        "ru": "Таблица №29 · Ответ: P"
-      },
-      {
-        "num": 30,
         "term": "the lion's share of",
-        "letter": "B",
-        "def": "Ключ в таблице сопоставления: буква B",
-        "ru": "Таблица №30 · Ответ: B"
+        "def": "The largest part or portion of something.",
+        "ru": ""
       }
     ],
     "idioms_gap_fill": [
