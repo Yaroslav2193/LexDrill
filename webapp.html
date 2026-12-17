@@ -721,6 +721,13 @@
       } catch (e) {}
     }
 
+    // Persist progress when the WebView is backgrounded or the page is discarded.
+    // There is deliberately no periodic reload timer: the app must not refresh itself.
+    window.addEventListener("pagehide", saveProgress);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveProgress();
+    });
+
     const saved = loadProgress();
 
     let state = {
