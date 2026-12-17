@@ -103,6 +103,31 @@
       }
     }
 
+    .completion-card {
+      text-align: center;
+      overflow: hidden;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.95);
+      border-radius: 24px;
+      background: rgba(255,255,255,.88);
+      box-shadow: var(--shadow);
+    }
+    .completion-card img {
+      display: block;
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 18px;
+    }
+    .completion-note {
+      margin: 12px auto 4px;
+      color: var(--rose-deep);
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .completion-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
+
     .app {
       position: relative;
       z-index: 1;
@@ -556,7 +581,7 @@
 
   <script>
     let DB = {};
-    const STORAGE_KEY = "lexdrill_mastery_v1";
+    const STORAGE_KEY = "lexdrill_mastery_v2";
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
@@ -721,13 +746,6 @@
       } catch (e) {}
     }
 
-    // Persist progress when the WebView is backgrounded or the page is discarded.
-    // There is deliberately no periodic reload timer: the app must not refresh itself.
-    window.addEventListener("pagehide", saveProgress);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") saveProgress();
-    });
-
     const saved = loadProgress();
 
     let state = {
@@ -755,6 +773,33 @@
       return state.learnedIds.includes(id);
     }
 
+    function allCatalogItemsLearned() {
+      return ALL_ITEMS.length > 0 && ALL_ITEMS.every(item => isLearned(item.id));
+    }
+
+    function renderCompletion() {
+      stage.innerHTML = `
+        <div class="completion-card">
+          <img src="./completion-kittens.png" alt="Два милых котёнка с цветами и поздравлением для Ксюши" />
+          <div class="completion-note">Ты прошла всю программу LexDrill: ${ALL_ITEMS.length} пунктов подготовки отмечены как выученные.</div>
+          <div class="completion-actions">
+            <button class="btn" id="completionReviewBtn">Вернуться к прогрессу</button>
+            <button class="btn secondary" id="completionPracticeBtn">Повторить задания</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("completionReviewBtn").onclick = () => switchMode("mastery");
+      document.getElementById("completionPracticeBtn").onclick = () => switchMode("def");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function maybeShowCompletion() {
+      if (allCatalogItemsLearned()) {
+        // Defer until the current quiz/list handler has finished updating its feedback.
+        setTimeout(renderCompletion, 0);
+      }
+    }
+
     function setLearned(id, learnedFlag) {
       const idx = state.learnedIds.indexOf(id);
       if (learnedFlag && idx === -1) {
@@ -765,6 +810,7 @@
       }
       saveProgress();
       updateHud();
+      if (learnedFlag) maybeShowCompletion();
     }
 
     function getCatStats(catKey) {
@@ -1359,8 +1405,7 @@
           o && typeof o === "object" ? (o.text || o.label || o.value || String(o)) : String(o)
         );
       } else if (item.options && typeof item.options === "object") {
-        // Keep lettered options in A-B-C-D order, even if a key was absent in source data.
-        rawOpts = Object.keys(item.options).sort().map(k => String(item.options[k]));
+        rawOpts = Object.values(item.options).map(String);
       }
 
       let resolvedAnswer = "";
@@ -1368,21 +1413,15 @@
         resolvedAnswer = rawOpts[item.answer];
       } else if (typeof item.answer === "string") {
         const trimmed = item.answer.trim();
-        const letter = trimmed.toLowerCase();
-        if (item.options && !Array.isArray(item.options) &&
-            typeof item.options === "object" && item.options[letter] !== undefined) {
-          resolvedAnswer = String(item.options[letter]);
+        const letterMap = { a: 0, b: 1, c: 2, d: 3 };
+        if (
+          trimmed.length === 1 &&
+          letterMap[trimmed.toLowerCase()] !== undefined &&
+          rawOpts[letterMap[trimmed.toLowerCase()]] !== undefined
+        ) {
+          resolvedAnswer = rawOpts[letterMap[trimmed.toLowerCase()]];
         } else {
-          const letterMap = { a: 0, b: 1, c: 2, d: 3 };
-          if (
-            trimmed.length === 1 &&
-            letterMap[letter] !== undefined &&
-            rawOpts[letterMap[letter]] !== undefined
-          ) {
-            resolvedAnswer = rawOpts[letterMap[letter]];
-          } else {
-            resolvedAnswer = trimmed;
-          }
+          resolvedAnswer = trimmed;
         }
       }
 
@@ -1529,6 +1568,7 @@
         buildCatalog();
         updateHud();
         nextTask();
+        if (allCatalogItemsLearned()) renderCompletion();
       } catch (err) {
         stage.innerHTML = `
           <div class="tag">Ошибка загрузки</div>
