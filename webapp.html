@@ -602,12 +602,84 @@
       { key: "translations", label: "Перевод предложений" }
     ];
 
+    function normalizedIdentity(value) {
+      return String(value ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    function stableHash(value) {
+      const text = normalizedIdentity(value);
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+    }
+
+    function stableItemId(cat, x) {
+      let identity = "";
+      if (cat === "vocab" || cat === "idioms") identity = x.term;
+      else if (cat === "definitions_quiz") identity = `${x.term}|${x.def}`;
+      else if (cat === "idioms_gap" || cat === "idioms_context") identity = `${x.sentence}|${x.answer}`;
+      else if (cat === "prepositions") identity = `${x.q}|${x.answer}`;
+      else if (cat === "synonyms_antonyms") identity = `${x.mode}|${x.word}|${x.answer}`;
+      else if (cat === "mcq") identity = `${x.block || x.topic || ""}|${x.sentence || x.question || x.q || ""}|${x.answer}`;
+      else if (cat === "translations") identity = `${x.ru}|${x.en_model}`;
+      return `${cat}_${stableHash(identity)}`;
+    }
+
+    function catalogItemId(cat, index) {
+      const found = ALL_ITEMS.find(item => item.cat === cat && item.sourceIndex === index);
+      return found ? found.id : `${cat}_${index}`;
+    }
+
+    const sessionSeen = new Map();
+
+    // Pick every not-yet-mastered item once before repeating any item in the same section.
+    // Wrong answers remain unmastered and return after the other unseen items.
+    function nextUnlearnedIndex(cat, pool) {
+      if (!Array.isArray(pool) || !pool.length) return -1;
+      let candidates = pool.map((_, i) => i).filter(i => !isLearned(catalogItemId(cat, i)));
+      if (!candidates.length) candidates = pool.map((_, i) => i); // review after completing the section
+      let seen = sessionSeen.get(cat);
+      if (!seen) { seen = new Set(); sessionSeen.set(cat, seen); }
+      let unseen = candidates.filter(i => !seen.has(i));
+      if (!unseen.length) {
+        seen.clear();
+        unseen = candidates;
+      }
+      const chosen = unseen[Math.floor(Math.random() * unseen.length)];
+      seen.add(chosen);
+      return chosen;
+    }
+
+    function nextUnlearnedFromPools(pools) {
+      const all = [];
+      pools.forEach(({ cat, pool }) => (pool || []).forEach((item, index) => {
+        all.push({ cat, pool, item, index, id: catalogItemId(cat, index) });
+      }));
+      if (!all.length) return null;
+      let candidates = all.filter(x => !isLearned(x.id));
+      if (!candidates.length) candidates = all;
+      let seen = sessionSeen.get("idioms_combined");
+      if (!seen) { seen = new Set(); sessionSeen.set("idioms_combined", seen); }
+      let unseen = candidates.filter(x => !seen.has(x.id));
+      if (!unseen.length) { seen.clear(); unseen = candidates; }
+      const chosen = unseen[Math.floor(Math.random() * unseen.length)];
+      seen.add(chosen.id);
+      return chosen;
+    }
+
     function buildCatalog() {
       ALL_ITEMS.length = 0;
 
       (DB.vocab || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `vocab_${idx}`,
+          id: stableItemId("vocab", x),
+          legacyId: `vocab_${idx}`,
+          sourceIndex: idx,
           cat: "vocab",
           catLabel: "Слова и выражения",
           title: x.term,
@@ -620,7 +692,9 @@
 
       (DB.idioms || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `idioms_${idx}`,
+          id: stableItemId("idioms", x),
+          legacyId: `idioms_${idx}`,
+          sourceIndex: idx,
           cat: "idioms",
           catLabel: "Идиомы",
           title: x.term,
@@ -633,7 +707,9 @@
 
       (DB.definitions_quiz || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `def_${idx}`,
+          id: stableItemId("definitions_quiz", x),
+          legacyId: `def_${idx}`,
+          sourceIndex: idx,
           cat: "definitions_quiz",
           catLabel: "Определения",
           title: x.term,
@@ -646,7 +722,9 @@
 
       (DB.idioms_gap || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `igap_${idx}`,
+          id: stableItemId("idioms_gap", x),
+          legacyId: `igap_${idx}`,
+          sourceIndex: idx,
           cat: "idioms_gap",
           catLabel: "Идиомы с пропуском",
           title: x.sentence,
@@ -659,7 +737,9 @@
 
       (DB.idioms_context || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `ictx_${idx}`,
+          id: stableItemId("idioms_context", x),
+          legacyId: `ictx_${idx}`,
+          sourceIndex: idx,
           cat: "idioms_context",
           catLabel: "Идиомы в контексте",
           title: x.sentence,
@@ -672,7 +752,9 @@
 
       (DB.prepositions || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `prep_${idx}`,
+          id: stableItemId("prepositions", x),
+          legacyId: `prep_${idx}`,
+          sourceIndex: idx,
           cat: "prepositions",
           catLabel: "Предлоги",
           title: x.q,
@@ -685,7 +767,9 @@
 
       (DB.synonyms_antonyms || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `syn_${idx}`,
+          id: stableItemId("synonyms_antonyms", x),
+          legacyId: `syn_${idx}`,
+          sourceIndex: idx,
           cat: "synonyms_antonyms",
           catLabel: "Синонимы и Антонимы",
           title: `${x.mode}: ${x.word}`,
@@ -698,7 +782,9 @@
 
       (DB.mcq || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `mcq_${idx}`,
+          id: stableItemId("mcq", x),
+          legacyId: `mcq_${idx}`,
+          sourceIndex: idx,
           cat: "mcq",
           catLabel: "Тесты MCQ",
           title: x.sentence,
@@ -711,7 +797,9 @@
 
       (DB.translations || []).forEach((x, idx) => {
         ALL_ITEMS.push({
-          id: `tr_${idx}`,
+          id: stableItemId("translations", x),
+          legacyId: `tr_${idx}`,
+          sourceIndex: idx,
           cat: "translations",
           catLabel: "Перевод предложений",
           title: x.ru,
@@ -737,13 +825,85 @@
       return { learnedIds: [], xp: 0 };
     }
 
-    function saveProgress() {
+    const CLOUD_PROGRESS_PREFIX = "lexdrill_progress_v3";
+    let cloudSaveQueue = Promise.resolve();
+
+    function cloudCall(method, ...args) {
+      return new Promise((resolve, reject) => {
+        const cloud = tg && tg.CloudStorage;
+        if (!cloud || typeof cloud[method] !== "function") return reject(new Error("Telegram CloudStorage недоступен"));
+        cloud[method](...args, (err, value) => err ? reject(new Error(String(err))) : resolve(value));
+      });
+    }
+
+    async function readCloudProgress() {
+      if (!tg || !tg.CloudStorage) return null;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          learnedIds: state.learnedIds,
-          xp: state.xp
-        }));
-      } catch (e) {}
+        const rawMeta = await cloudCall("getItem", `${CLOUD_PROGRESS_PREFIX}_meta`);
+        if (!rawMeta) return null;
+        const meta = JSON.parse(rawMeta);
+        if (!meta || !Number.isInteger(meta.chunks) || meta.chunks < 1 || meta.chunks > 50) return null;
+        let payload = "";
+        for (let i = 0; i < meta.chunks; i++) {
+          const part = await cloudCall("getItem", `${CLOUD_PROGRESS_PREFIX}_${i}`);
+          if (typeof part !== "string") return null;
+          payload += part;
+        }
+        const parsed = JSON.parse(payload);
+        if (!parsed || !Array.isArray(parsed.learnedIds)) return null;
+        return { learnedIds: parsed.learnedIds, xp: Number(parsed.xp) || 0 };
+      } catch (e) {
+        console.warn("Не удалось прочитать облачный прогресс:", e);
+        return null;
+      }
+    }
+
+    async function writeCloudProgress(snapshot) {
+      if (!tg || !tg.CloudStorage) return false;
+      const payload = JSON.stringify(snapshot);
+      const chunkSize = 3800; // Telegram CloudStorage accepts up to 4096 characters per value.
+      const chunks = [];
+      for (let i = 0; i < payload.length; i += chunkSize) chunks.push(payload.slice(i, i + chunkSize));
+      if (!chunks.length) chunks.push("{}");
+      for (let i = 0; i < chunks.length; i++) {
+        await cloudCall("setItem", `${CLOUD_PROGRESS_PREFIX}_${i}`, chunks[i]);
+      }
+      await cloudCall("setItem", `${CLOUD_PROGRESS_PREFIX}_meta`, JSON.stringify({
+        version: 3, chunks: chunks.length, updatedAt: Date.now()
+      }));
+      return true;
+    }
+
+    function saveProgress() {
+      const snapshot = {
+        learnedIds: [...new Set(state.learnedIds)],
+        xp: Number(state.xp) || 0
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+      if (tg && tg.CloudStorage) {
+        cloudSaveQueue = cloudSaveQueue.then(() => writeCloudProgress(snapshot)).catch(err => {
+          console.warn("Облачное сохранение LexDrill не удалось:", err);
+        });
+      }
+    }
+
+    function migrateLegacyProgress() {
+      const legacyToStable = new Map(ALL_ITEMS.map(item => [item.legacyId, item.id]));
+      state.learnedIds = [...new Set(state.learnedIds.map(id => legacyToStable.get(id) || id))];
+    }
+
+    async function syncProgressFromTelegram() {
+      migrateLegacyProgress();
+      const localIds = state.learnedIds.slice();
+      const localXp = Number(state.xp) || 0;
+      const cloud = await readCloudProgress();
+      if (cloud) {
+        state.learnedIds = [...new Set([...cloud.learnedIds, ...localIds])];
+        state.xp = Math.max(Number(cloud.xp) || 0, localXp);
+      }
+      // First launch on Telegram: migrate existing browser progress into the user's Telegram cloud.
+      // If cloud data already exists, merge it with local progress instead of resetting either side.
+      saveProgress();
     }
 
     const saved = loadProgress();
@@ -1176,7 +1336,7 @@
 
     function runDef() {
       const pool = DB.definitions_quiz;
-      const idx = Math.floor(Math.random() * pool.length);
+      const idx = nextUnlearnedIndex("definitions_quiz", pool);
       const item = pool[idx];
       const showRu = !!state.defShowRu;
       const others = shuffle(pool.filter(x => x.term !== item.term)).slice(0, 3).map(x => x.def);
@@ -1207,7 +1367,7 @@
       const fbBox = document.getElementById("fb");
       const letters = ["A", "B", "C", "D"];
       const explanation = `<b>${item.term}</b> — ${item.def} (${item.ru})`;
-      const itemId = `def_${idx}`;
+      const itemId = catalogItemId("definitions_quiz", idx);
 
       shuffled.forEach((opt, i) => {
         const btn = document.createElement("button");
@@ -1242,37 +1402,31 @@
     }
 
     function runIdiom() {
-      const useCtx = Math.random() < 0.35 && DB.idioms_context.length > 0;
-      if (useCtx) {
-        const idx = Math.floor(Math.random() * DB.idioms_context.length);
-        const item = DB.idioms_context[idx];
-        renderMcq(
-          "Идиомы по смыслу",
-          item.sentence.replace("______", "<b>______</b>"),
-          `Смысл: ${item.ru}`,
-          item.options,
-          item.answer,
-          `Ответ: <b>${item.answer}</b> — ${item.ru}`,
-          `ictx_${idx}`
-        );
-      } else {
-        const idx = Math.floor(Math.random() * DB.idioms_gap.length);
-        const item = DB.idioms_gap[idx];
-        renderMcq(
-          "Пропуск в идиоме",
-          item.sentence.replace("______", "<b>______</b>"),
-          `Смысл: ${item.ru}`,
-          item.options,
-          item.answer,
-          `Ответ: <b>${item.answer}</b> — ${item.ru}`,
-          `igap_${idx}`
-        );
+      const picked = nextUnlearnedFromPools([
+        { cat: "idioms_gap", pool: DB.idioms_gap || [] },
+        { cat: "idioms_context", pool: DB.idioms_context || [] }
+      ]);
+      if (!picked) {
+        stage.innerHTML = `<div class="prompt-sub">В этом разделе пока нет заданий.</div>`;
+        return;
       }
+      const item = picked.item;
+      const isContext = picked.cat === "idioms_context";
+      renderMcq(
+        isContext ? "Идиомы по смыслу" : "Пропуск в идиоме",
+        item.sentence.replace("______", "<b>______</b>"),
+        `Смысл: ${item.ru}`,
+        item.options,
+        item.answer,
+        `Ответ: <b>${item.answer}</b> — ${item.ru}`,
+        picked.id
+      );
     }
 
     function runPrep() {
-      const pool = DB.prepositions;
-      const idx = Math.floor(Math.random() * pool.length);
+      const pool = DB.prepositions || [];
+      const idx = nextUnlearnedIndex("prepositions", pool);
+      if (idx < 0) return;
       const item = pool[idx];
       renderMcq(
         "Предлоги",
@@ -1281,13 +1435,14 @@
         item.options,
         item.answer,
         `Предлог: <b>${item.answer}</b> — ${item.ru}`,
-        `prep_${idx}`
+        catalogItemId("prepositions", idx)
       );
     }
 
     function runSynAnt() {
-      const pool = DB.synonyms_antonyms;
-      const idx = Math.floor(Math.random() * pool.length);
+      const pool = DB.synonyms_antonyms || [];
+      const idx = nextUnlearnedIndex("synonyms_antonyms", pool);
+      if (idx < 0) return;
       const item = pool[idx];
       renderMcq(
         `${item.mode}`,
@@ -1296,13 +1451,14 @@
         item.options,
         item.answer,
         `${item.mode} для <b>${item.word}</b>: <b>${item.answer}</b> (${item.ru})`,
-        `syn_${idx}`
+        catalogItemId("synonyms_antonyms", idx)
       );
     }
 
     function runTranslation() {
-      const pool = DB.translations;
-      const idx = Math.floor(Math.random() * pool.length);
+      const pool = DB.translations || [];
+      const idx = nextUnlearnedIndex("translations", pool);
+      if (idx < 0) return;
       const item = pool[idx];
       stage.innerHTML = `
         <div class="tag">Перевод предложений</div>
@@ -1326,7 +1482,7 @@
           t.split(/\s+/).some(w => w.length > 3 && val.includes(w.toLowerCase()))
         );
         const ratio = matched.length / Math.max(item.key_terms.length, 1);
-        if (ratio >= 0.4) setLearned(`tr_${idx}`, true);
+        if (ratio >= 0.4) setLearned(catalogItemId("translations", idx), true);
         fbBox.className = ratio >= 0.4 ? "feedback ok" : "feedback bad";
         fbBox.innerHTML = `
           <div><b>Эталон:</b> <code>${item.en_model}</code></div>
@@ -1392,7 +1548,7 @@
         stage.innerHTML = `<div class="prompt-sub">Раздел MCQ пуст.</div>`;
         return;
       }
-      const idx = Math.floor(Math.random() * pool.length);
+      const idx = nextUnlearnedIndex("mcq", pool);
       const item = pool[idx] || {};
       let rawOpts = [];
       let resolvedAnswer = "";
@@ -1453,7 +1609,7 @@
         rawOpts,
         resolvedAnswer,
         `Правильный ответ: <b>${resolvedAnswer}</b>`,
-        `mcq_${idx}`
+        catalogItemId("mcq", idx)
       );
     }
 
@@ -1580,6 +1736,7 @@
         });
         if (mcqIssues.length) throw new Error(`В базе ${mcqIssues.length} вопросов MCQ с некорректными ключами ответа.`);
         buildCatalog();
+        await syncProgressFromTelegram();
         updateHud();
         nextTask();
         if (allCatalogItemsLearned()) renderCompletion();
