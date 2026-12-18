@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LexDrill — Тренажёр</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --rose-1: #fff0f5;
+      --rose-2: #ffe4ee;
+      --rose-3: #ffd1e3;
+      --rose-4: #f7b2cd;
+      --rose-5: #e67aa8;
+      --rose-6: #c94f82;
+      --rose-deep: #5a1f39;
+      --text: #3d1426;
+      --muted: #844963;
+      --white: #ffffff;
+      --ok-bg: #e7f8ef;
+      --ok-border: #38a169;
+      --ok-text: #1b5e38;
+      --bad-bg: #ffe6eb;
+      --bad-border: #d63e5c;
+      --bad-text: #7d152a;
+      --radius: 16px;
+      --shadow: 0 10px 28px rgba(183, 66, 117, 0.14);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      padding: 14px 14px 44px;
+      line-height: 1.45;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 240, 245, 0.45) 28%, transparent 55%),
+        radial-gradient(circle at 88% 18%, rgba(247, 178, 205, 0.65) 0%, transparent 45%),
+        radial-gradient(circle at 22% 85%, rgba(230, 122, 168, 0.42) 0%, transparent 50%),
+        radial-gradient(circle at 85% 82%, rgba(255, 209, 227, 0.75) 0%, transparent 48%),
+        linear-gradient(155deg, #fff5f8 0%, #ffd9e8 42%, #f9b8d4 78%, #f39cc3 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .peony-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .peony {
+      position: absolute;
+      opacity: 0.72;
+      filter: drop-shadow(0 6px 12px rgba(176, 63, 112, 0.12));
+    }
+
+    .peony-1 { top: -18px; right: -22px; width: 148px; height: 148px; transform: rotate(14deg); }
+    .peony-2 { top: 28%; left: -34px; width: 124px; height: 124px; transform: rotate(-18deg); opacity: 0.56; }
+    .peony-3 { bottom: 16%; right: -28px; width: 132px; height: 132px; transform: rotate(24deg); opacity: 0.6; }
+    .peony-4 { bottom: -22px; left: 8%; width: 140px; height: 140px; transform: rotate(-10deg); opacity: 0.68; }
+
+    #flowerBurstLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      overflow: hidden;
+    }
+
+    .burst-petal-flower {
+      position: absolute;
+      width: var(--size, 22px);
+      height: var(--size, 22px);
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+      opacity: 1;
+      animation: flowerPop var(--dur, 720ms) cubic-bezier(0.16, 0.88, 0.32, 1) forwards;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 3px 8px rgba(183, 66, 117, 0.24));
+    }
+
+    @keyframes flowerPop {
+      0% {
+        transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)) scale(0.3) rotate(0deg);
+        opacity: 1;
+      }
+      65% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(
+          calc(var(--x) + var(--dx) - 50%),
+          calc(var(--y) + var(--dy) - 50%)
+        ) scale(var(--end-scale, 1.08)) rotate(var(--rot, 145deg));
+        opacity: 0;
+      }
+    }
+
+    .completion-card {
+      text-align: center;
+      overflow: hidden;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.95);
+      border-radius: 24px;
+      background: rgba(255,255,255,.88);
+      box-shadow: var(--shadow);
+    }
+    .completion-card img {
+      display: block;
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      margin: 0 auto;
+      border-radius: 18px;
+    }
+    .completion-note {
+      margin: 12px auto 4px;
+      color: var(--rose-deep);
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .completion-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(120deg, rgba(255, 255, 255, 0.88), rgba(255, 228, 238, 0.88));
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+      color: var(--rose-deep);
+    }
+
+    .stats-pills { display: flex; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
+
+    .pill {
+      background: linear-gradient(135deg, #ffffff 0%, #ffe6f0 100%);
+      border: 1px solid rgba(201, 79, 130, 0.25);
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: var(--rose-deep);
+      font-weight: 700;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-btn {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(255, 216, 232, 0.84));
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      color: var(--text);
+      border-radius: 13px;
+      padding: 11px 12px;
+      font-size: 13.5px;
+      font-weight: 650;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.16s ease;
+      box-shadow: 0 4px 14px rgba(190, 74, 124, 0.09);
+    }
+
+    .mode-btn:hover { transform: translateY(-1px); }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #e872a4 0%, #c9487e 100%);
+      border-color: #b5386c;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(201, 72, 126, 0.28);
+    }
+
+    .progress-wrap {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(255, 224, 236, 0.86));
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 13px;
+      padding: 10px 13px;
+      margin-bottom: 12px;
+      box-shadow: 0 5px 15px rgba(190, 74, 124, 0.08);
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 650;
+      margin-bottom: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bar-bg {
+      height: 9px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(201, 79, 130, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f48fb8 0%, #cf4c84 100%);
+      transition: width 0.25s ease;
+    }
+
+    .card {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 232, 241, 0.92));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #b83b70;
+      background: rgba(247, 178, 205, 0.42);
+      border: 1px solid rgba(201, 79, 130, 0.22);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .prompt-main { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--rose-deep); }
+    .prompt-sub { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+
+    code {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(201, 79, 130, 0.22);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #9e275a;
+      font-weight: 600;
+    }
+
+    .options { display: flex; flex-direction: column; gap: 8px; }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      background: linear-gradient(135deg, #ffffff 0%, #ffeaf2 100%);
+      border: 1px solid rgba(201, 79, 130, 0.24);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: #cf4c84;
+      background: linear-gradient(135deg, #fff8fb 0%, #ffd8e8 100%);
+    }
+
+    .opt-btn.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+      font-weight: 650;
+    }
+
+    .opt-btn.wrong {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+      color: var(--bad-text);
+    }
+
+    .opt-btn:disabled { cursor: default; }
+
+    textarea, input[type="text"], select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(201, 79, 130, 0.28);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 11px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 10px;
+    }
+
+    textarea:focus, input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: #c9487e;
+      box-shadow: 0 0 0 3px rgba(232, 114, 164, 0.2);
+    }
+
+    textarea { min-height: 92px; resize: vertical; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      background: linear-gradient(135deg, #e872a4 0%, #c9487e 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 15px;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(201, 72, 126, 0.25);
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--rose-deep);
+      border: 1px solid rgba(201, 79, 130, 0.28);
+      box-shadow: none;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      border: 1px solid transparent;
+    }
+
+    .feedback.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .feedback.bad { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad-text); }
+
+    .search-results { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+
+    .search-item {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(201, 79, 130, 0.22);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+    }
+
+    .search-item .term { font-weight: 700; color: var(--rose-deep); }
+    .search-item .ipa { color: #b83b70; font-size: 12.5px; margin-left: 6px; }
+    .search-item .topic { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    .mastery-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .cat-card {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(201, 79, 130, 0.22);
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .cat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--rose-deep);
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .cat-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      border: 1px solid rgba(201, 79, 130, 0.28);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--rose-deep);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, #e872a4 0%, #c9487e 100%);
+      color: #fff;
+      border-color: #b5386c;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(201, 79, 130, 0.2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .item-main { flex: 1; min-width: 0; }
+    .item-title { font-weight: 700; color: var(--rose-deep); font-size: 14px; }
+    .item-tr { font-size: 13px; color: var(--text); margin-top: 2px; }
+    .item-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .badge-learned {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+      margin-left: 6px;
+    }
+
+    .badge-unlearned {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 240, 245, 0.95);
+      color: #9e275a;
+      border: 1px solid rgba(201, 79, 130, 0.25);
+      margin-left: 6px;
+    }
+
+    .mini-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+
+    .mini-btn {
+      border: 1px solid rgba(201, 79, 130, 0.3);
+      background: #fff;
+      color: var(--rose-deep);
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .mini-btn.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .check-box {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(201, 79, 130, 0.26);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="peony-layer" aria-hidden="true">
+    <svg class="peony peony-1" viewBox="0 0 120 120">
+      <circle cx="60" cy="30" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="88" cy="48" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="78" cy="80" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="42" cy="80" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="32" cy="48" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="60" cy="40" r="18" fill="#fffdfd" stroke="#f2bfd4" stroke-width="1.2"/>
+      <circle cx="76" cy="54" r="18" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.2"/>
+      <circle cx="69" cy="73" r="18" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.2"/>
+      <circle cx="51" cy="73" r="18" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.2"/>
+      <circle cx="44" cy="54" r="18" fill="#fffdfd" stroke="#f2bfd4" stroke-width="1.2"/>
+      <circle cx="60" cy="58" r="13" fill="#ffffff" stroke="#eab0c8" stroke-width="1.2"/>
+      <circle cx="60" cy="58" r="5" fill="#f5c6da"/>
+    </svg>
+    <svg class="peony peony-2" viewBox="0 0 120 120">
+      <circle cx="60" cy="30" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="88" cy="48" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="78" cy="80" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="42" cy="80" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="32" cy="48" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="60" cy="58" r="15" fill="#ffffff" stroke="#eab0c8" stroke-width="1.2"/>
+      <circle cx="60" cy="58" r="5" fill="#f5c6da"/>
+    </svg>
+    <svg class="peony peony-3" viewBox="0 0 120 120">
+      <circle cx="60" cy="30" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="88" cy="48" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="78" cy="80" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="42" cy="80" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="32" cy="48" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="60" cy="58" r="15" fill="#ffffff" stroke="#eab0c8" stroke-width="1.2"/>
+      <circle cx="60" cy="58" r="5" fill="#f5c6da"/>
+    </svg>
+    <svg class="peony peony-4" viewBox="0 0 120 120">
+      <circle cx="60" cy="30" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="88" cy="48" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="78" cy="80" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="42" cy="80" r="22" fill="#fff9fb" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="32" cy="48" r="22" fill="#ffffff" stroke="#f2bfd4" stroke-width="1.5"/>
+      <circle cx="60" cy="58" r="15" fill="#ffffff" stroke="#eab0c8" stroke-width="1.2"/>
+      <circle cx="60" cy="58" r="5" fill="#f5c6da"/>
+    </svg>
+  </div>
+
+  <div id="flowerBurstLayer" aria-hidden="true"></div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">LexDrill</div>
+      <div class="stats-pills">
+        <div class="pill" id="tasksPill">Задания: 0 / 0</div>
+        <div class="pill" id="xpPill">XP: 0</div>
+      </div>
+    </div>
+
+    <div class="modes">
+      <button class="mode-btn active" data-mode="mastery">Прогресс и Список слов/идиом</button>
+      <button class="mode-btn" data-mode="check">Проверка конкретных слов/идиом</button>
+      <button class="mode-btn" data-mode="def">Слово ↔ Определение</button>
+      <button class="mode-btn" data-mode="idiom">Идиомы в контексте</button>
+      <button class="mode-btn" data-mode="mcq">Тесты MCQ (115)</button>
+      <button class="mode-btn" data-mode="prep">Предлоги</button>
+      <button class="mode-btn" data-mode="analysis">Анализ рекламы и Coca-Cola</button>
+      <button class="mode-btn" data-mode="synant">Синонимы и Антонимы</button>
+      <button class="mode-btn" data-mode="trans">Перевод предложений</button>
+      <button class="mode-btn" data-mode="grammar">Грамматика (30)</button>
+      <button class="mode-btn" data-mode="search">Поиск по базе</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-top">
+        <span id="masterySummary">Общий прогресс по базе</span>
+        <span id="progText">0%</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="progBar"></div></div>
+    </div>
+
+    <div class="card" id="stage"></div>
+  </div>
+
+  <script>
+    let DB = {};
+    const STORAGE_KEY = "lexdrill_mastery_v2";
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    // Дополнительные грамматические упражнения. Это учебные задания, не официальный банк экзамена.
+    const GRAMMAR_QUESTIONS = [
+      {q:"She ___ to school every day.", options:["go","goes","going","gone"], answer:"goes", why:"В Present Simple с he/she/it к смысловому глаголу добавляется -s."},
+      {q:"They ___ dinner when I called.", options:["have","were having","are having","has"], answer:"were having", why:"Длительное действие в прошлом: Past Continuous."},
+      {q:"I have lived here ___ 2020.", options:["for","since","from","during"], answer:"since", why:"Since указывает начальную точку периода."},
+      {q:"There isn't ___ milk left.", options:["many","a few","much","few"], answer:"much", why:"Much употребляется с неисчисляемыми существительными."},
+      {q:"If it rains, we ___ at home.", options:["stay","will stay","would stayed","stayed"], answer:"will stay", why:"Первый тип условных предложений: If + Present Simple, will + infinitive."},
+      {q:"This book ___ by millions of people.", options:["reads","is read","読まれる","read"], answer:"is read", why:"Страдательный залог в Present Simple: am/is/are + V3."},
+      {q:"She is interested ___ learning languages.", options:["on","at","in","for"], answer:"in", why:"Устойчивое сочетание: interested in."},
+      {q:"He ___ finished his homework yet.", options:["haven't","hasn't","didn't","isn't"], answer:"hasn't", why:"Yet часто используется в отрицаниях Present Perfect."},
+      {q:"You ___ wear a seat belt. It's the law.", options:["might","must","could","would"], answer:"must", why:"Must выражает обязательство."},
+      {q:"This is ___ most interesting part.", options:["a","an","the","—"], answer:"the", why:"Перед превосходной степенью обычно используется the."},
+      {q:"I enjoy ___ books in English.", options:["read","to read","reading","reads"], answer:"reading", why:"После enjoy используется герундий с окончанием -ing."},
+      {q:"By the time we arrived, the film ___.", options:["starts","has started","had started","was start"], answer:"had started", why:"Более раннее действие в прошлом — Past Perfect."},
+      {q:"There are ___ students in the classroom today.", options:["less","fewer","little","much"], answer:"fewer", why:"Fewer употребляется с исчисляемыми существительными во множественном числе."},
+      {q:"She speaks English ___ than her brother.", options:["fluent","more fluently","most fluently","fluency"], answer:"more fluently", why:"Сравнительная степень наречия fluently — more fluently."},
+      {q:"Neither Tom nor his friends ___ ready.", options:["is","was","are","be"], answer:"are", why:"При neither...nor согласование обычно идёт с ближайшим подлежащим: friends."},
+      {q:"I wish I ___ more free time.", options:["have","had","will have","am having"], answer:"had", why:"После I wish для желания о настоящем используется Past Simple."},
+      {q:"The meeting was cancelled ___ the bad weather.", options:["because","because of","although","despite of"], answer:"because of", why:"Because of употребляется перед существительным или именной группой."},
+      {q:"He asked me where I ___.", options:["live","did I live","lived","do I live"], answer:"lived", why:"В косвенном вопросе используется прямой порядок слов и согласование времён."},
+      {q:"You ___ have told me earlier. Now it's too late.", options:["should","shouldn't","can","may"], answer:"should", why:"Should have + V3 выражает совет или сожаление о прошлом."},
+      {q:"The woman ___ lives next door is a doctor.", options:["which","whose","who","where"], answer:"who", why:"Who относится к людям и вводит определительное придаточное."},
+      {q:"I look forward to ___ from you.", options:["hear","hearing","heard","be hear"], answer:"hearing", why:"В look forward to частица to является предлогом, поэтому далее герундий."},
+      {q:"If I ___ you, I would apologise.", options:["am","was","were","will be"], answer:"were", why:"Во втором типе условных предложений после if используется Past Simple; с I часто were."},
+      {q:"She has been working here ___ five years.", options:["since","for","from","by"], answer:"for", why:"For указывает продолжительность периода."},
+      {q:"The task was ___ difficult that nobody finished it.", options:["such","so","too","enough"], answer:"so", why:"Конструкция so + adjective + that."},
+      {q:"I would rather ___ at home tonight.", options:["stay","to stay","staying","stayed"], answer:"stay", why:"После would rather используется начальная форма глагола без to."},
+      {q:"Each of the students ___ a textbook.", options:["have","are having","has","were"], answer:"has", why:"Each грамматически требует глагол в единственном числе."},
+      {q:"The train ___ at 8:30 tomorrow morning.", options:["leave","leaves","leaving","left"], answer:"leaves", why:"Расписание и фиксированное время часто выражаются Present Simple."},
+      {q:"She succeeded ___ passing the exam.", options:["at","to","in","on"], answer:"in", why:"Устойчивое сочетание: succeed in doing something."},
+      {q:"No sooner had we arrived ___ it started to snow.", options:["when","than","then","that"], answer:"than", why:"Устойчивая конструкция: no sooner...than."},
+      {q:"The report ___ by Friday.", options:["must finish","must be finished","must finished","must be finish"], answer:"must be finished", why:"Модальный глагол + be + причастие прошедшего времени образуют пассив."}
+    ];
+
+    const ALL_ITEMS = [];
+    const CATEGORIES = [
+      { key: "vocab", label: "Слова и выражения" },
+      { key: "idioms", label: "Идиомы" },
+      { key: "mcq", label: "Тесты MCQ" },
+      { key: "definitions_quiz", label: "Определения и таблица" },
+      { key: "idioms_gap", label: "Идиомы с пропуском" },
+      { key: "idioms_context", label: "Идиомы в контексте" },
+      { key: "prepositions", label: "Предлоги" },
+      { key: "synonyms_antonyms", label: "Синонимы и Антонимы" },
+      { key: "translations", label: "Перевод предложений" },
+      { key: "grammar", label: "Грамматика (дополнительные задания)" }
+    ];
+
+    // These are the assessed exercise sections. Vocabulary and idioms are tracked
+    // separately and must not block the final exam-preparation celebration.
+    const TASK_CATEGORIES = [
+      "mcq",
+      "definitions_quiz",
+      "idioms_gap",
+      "idioms_context",
+      "prepositions",
+      "synonyms_antonyms",
+      "translations",
+      "grammar"
+    ];
+
+    function normalizedIdentity(value) {
+      return String(value ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    function stableHash(value) {
+      const text = normalizedIdentity(value);
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+    }
+
+    function stableItemId(cat, x) {
+      let identity = "";
+      if (cat === "vocab" || cat === "idioms") identity = x.term;
+      else if (cat === "definitions_quiz") identity = `${x.term}|${x.def}`;
+      else if (cat === "idioms_gap" || cat === "idioms_context") identity = `${x.sentence}|${x.answer}`;
+      else if (cat === "prepositions") identity = `${x.q}|${x.answer}`;
+      else if (cat === "synonyms_antonyms") identity = `${x.mode}|${x.word}|${x.answer}`;
+      else if (cat === "mcq") identity = `${x.block || x.topic || ""}|${x.sentence || x.question || x.q || ""}|${x.answer}`;
+      else if (cat === "translations") identity = `${x.ru}|${x.en_model}`;
+      return `${cat}_${stableHash(identity)}`;
+    }
+
+    function catalogItemId(cat, index) {
+      const found = ALL_ITEMS.find(item => item.cat === cat && item.sourceIndex === index);
+      return found ? found.id : `${cat}_${index}`;
+    }
+
+    const sessionSeen = new Map();
+
+    // Pick every not-yet-mastered item once before repeating any item in the same section.
+    // Wrong answers remain unmastered and return after the other unseen items.
+    function nextUnlearnedIndex(cat, pool) {
+      if (!Array.isArray(pool) || !pool.length) return -1;
+      let candidates = pool.map((_, i) => i).filter(i => !isLearned(catalogItemId(cat, i)));
+      if (!candidates.length) candidates = pool.map((_, i) => i); // review after completing the section
+      let seen = sessionSeen.get(cat);
+      if (!seen) { seen = new Set(); sessionSeen.set(cat, seen); }
+      let unseen = candidates.filter(i => !seen.has(i));
+      if (!unseen.length) {
+        seen.clear();
+        unseen = candidates;
+      }
+      const chosen = unseen[Math.floor(Math.random() * unseen.length)];
+      seen.add(chosen);
+      return chosen;
+    }
+
+    function nextUnlearnedFromPools(pools) {
+      const all = [];
+      pools.forEach(({ cat, pool }) => (pool || []).forEach((item, index) => {
+        all.push({ cat, pool, item, index, id: catalogItemId(cat, index) });
+      }));
+      if (!all.length) return null;
+      let candidates = all.filter(x => !isLearned(x.id));
+      if (!candidates.length) candidates = all;
+      let seen = sessionSeen.get("idioms_combined");
+      if (!seen) { seen = new Set(); sessionSeen.set("idioms_combined", seen); }
+      let unseen = candidates.filter(x => !seen.has(x.id));
+      if (!unseen.length) { seen.clear(); unseen = candidates; }
+      const chosen = unseen[Math.floor(Math.random() * unseen.length)];
+      seen.add(chosen.id);
+      return chosen;
+    }
+
+    function buildCatalog() {
+      ALL_ITEMS.length = 0;
+
+      (DB.vocab || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("vocab", x),
+          legacyId: `vocab_${idx}`,
+          sourceIndex: idx,
+          cat: "vocab",
+          catLabel: "Слова и выражения",
+          title: x.term,
+          tr: x.ru,
+          sub: x.topic || "Словарь",
+          answer: x.term,
+          hint: x.ru
+        });
+      });
+
+      (DB.idioms || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("idioms", x),
+          legacyId: `idioms_${idx}`,
+          sourceIndex: idx,
+          cat: "idioms",
+          catLabel: "Идиомы",
+          title: x.term,
+          tr: x.ru,
+          sub: "Идиома",
+          answer: x.term,
+          hint: x.ru
+        });
+      });
+
+      (DB.definitions_quiz || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("definitions_quiz", x),
+          legacyId: `def_${idx}`,
+          sourceIndex: idx,
+          cat: "definitions_quiz",
+          catLabel: "Определения",
+          title: x.term,
+          tr: `${x.ru} — ${x.def}`,
+          sub: "Определение",
+          answer: x.term,
+          hint: x.ru
+        });
+      });
+
+      (DB.idioms_gap || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("idioms_gap", x),
+          legacyId: `igap_${idx}`,
+          sourceIndex: idx,
+          cat: "idioms_gap",
+          catLabel: "Идиомы с пропуском",
+          title: x.sentence,
+          tr: `${x.ru} (ответ: ${x.answer})`,
+          sub: "Пропуск",
+          answer: x.answer,
+          hint: x.ru
+        });
+      });
+
+      (DB.idioms_context || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("idioms_context", x),
+          legacyId: `ictx_${idx}`,
+          sourceIndex: idx,
+          cat: "idioms_context",
+          catLabel: "Идиомы в контексте",
+          title: x.sentence,
+          tr: `${x.ru} (ответ: ${x.answer})`,
+          sub: "Контекст",
+          answer: x.answer,
+          hint: x.ru
+        });
+      });
+
+      (DB.prepositions || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("prepositions", x),
+          legacyId: `prep_${idx}`,
+          sourceIndex: idx,
+          cat: "prepositions",
+          catLabel: "Предлоги",
+          title: x.q,
+          tr: `${x.ru} (предлог: ${x.answer})`,
+          sub: "Предлог",
+          answer: x.answer,
+          hint: x.ru
+        });
+      });
+
+      (DB.synonyms_antonyms || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("synonyms_antonyms", x),
+          legacyId: `syn_${idx}`,
+          sourceIndex: idx,
+          cat: "synonyms_antonyms",
+          catLabel: "Синонимы и Антонимы",
+          title: `${x.mode}: ${x.word}`,
+          tr: `${x.ru} → ${x.answer}`,
+          sub: x.mode,
+          answer: x.answer,
+          hint: x.ru
+        });
+      });
+
+      (DB.mcq || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("mcq", x),
+          legacyId: `mcq_${idx}`,
+          sourceIndex: idx,
+          cat: "mcq",
+          catLabel: "Тесты MCQ",
+          title: x.sentence,
+          tr: `Ответ: ${x.answer} · ${x.block || ""}`,
+          sub: x.block || "MCQ",
+          answer: x.answer,
+          hint: x.block || "Выбери верный вариант"
+        });
+      });
+
+      (DB.translations || []).forEach((x, idx) => {
+        ALL_ITEMS.push({
+          id: stableItemId("translations", x),
+          legacyId: `tr_${idx}`,
+          sourceIndex: idx,
+          cat: "translations",
+          catLabel: "Перевод предложений",
+          title: x.ru,
+          tr: x.en_model,
+          sub: `Ключи: ${(x.key_terms || []).join(", ")}`,
+          answer: x.en_model,
+          hint: (x.key_terms || []).join(", ")
+        });
+      });
+
+      GRAMMAR_QUESTIONS.forEach((x, idx) => {
+        ALL_ITEMS.push({ id: `grammar_${idx}`, legacyId: `grammar_${idx}`, sourceIndex: idx, cat: "grammar", catLabel: "Грамматика", title: x.q, tr: `${x.answer} — ${x.why}`, sub: "Дополнительная грамматика", answer: x.answer, hint: x.q });
+      });
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            learnedIds: Array.isArray(parsed.learnedIds) ? parsed.learnedIds : [],
+            xp: Number(parsed.xp) || 0
+          };
+        }
+      } catch (e) {}
+      return { learnedIds: [], xp: 0 };
+    }
+
+    const CLOUD_PROGRESS_PREFIX = "lexdrill_progress_v3";
+    let cloudSaveQueue = Promise.resolve();
+
+    function cloudCall(method, ...args) {
+      return new Promise((resolve, reject) => {
+        const cloud = tg && tg.CloudStorage;
+        if (!cloud || typeof cloud[method] !== "function") return reject(new Error("Telegram CloudStorage недоступен"));
+        cloud[method](...args, (err, value) => err ? reject(new Error(String(err))) : resolve(value));
+      });
+    }
+
+    async function readCloudProgress() {
+      if (!tg || !tg.CloudStorage) return null;
+      try {
+        const rawMeta = await cloudCall("getItem", `${CLOUD_PROGRESS_PREFIX}_meta`);
+        if (!rawMeta) return null;
+        const meta = JSON.parse(rawMeta);
+        if (!meta || !Number.isInteger(meta.chunks) || meta.chunks < 1 || meta.chunks > 50) return null;
+        let payload = "";
+        for (let i = 0; i < meta.chunks; i++) {
+          const part = await cloudCall("getItem", `${CLOUD_PROGRESS_PREFIX}_${i}`);
+          if (typeof part !== "string") return null;
+          payload += part;
+        }
+        const parsed = JSON.parse(payload);
+        if (!parsed || !Array.isArray(parsed.learnedIds)) return null;
+        return { learnedIds: parsed.learnedIds, xp: Number(parsed.xp) || 0 };
+      } catch (e) {
+        console.warn("Не удалось прочитать облачный прогресс:", e);
+        return null;
+      }
+    }
+
+    async function writeCloudProgress(snapshot) {
+      if (!tg || !tg.CloudStorage) return false;
+      const payload = JSON.stringify(snapshot);
+      const chunkSize = 3800; // Telegram CloudStorage accepts up to 4096 characters per value.
+      const chunks = [];
+      for (let i = 0; i < payload.length; i += chunkSize) chunks.push(payload.slice(i, i + chunkSize));
+      if (!chunks.length) chunks.push("{}");
+      for (let i = 0; i < chunks.length; i++) {
+        await cloudCall("setItem", `${CLOUD_PROGRESS_PREFIX}_${i}`, chunks[i]);
+      }
+      await cloudCall("setItem", `${CLOUD_PROGRESS_PREFIX}_meta`, JSON.stringify({
+        version: 3, chunks: chunks.length, updatedAt: Date.now()
+      }));
+      return true;
+    }
+
+    function saveProgress() {
+      const snapshot = {
+        learnedIds: [...new Set(state.learnedIds)],
+        xp: Number(state.xp) || 0
+      };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)); } catch (e) {}
+      if (tg && tg.CloudStorage) {
+        cloudSaveQueue = cloudSaveQueue.then(() => writeCloudProgress(snapshot)).catch(err => {
+          console.warn("Облачное сохранение LexDrill не удалось:", err);
+        });
+      }
+    }
+
+    function migrateLegacyProgress() {
+      const legacyToStable = new Map(ALL_ITEMS.map(item => [item.legacyId, item.id]));
+      state.learnedIds = [...new Set(state.learnedIds.map(id => legacyToStable.get(id) || id))];
+    }
+
+    async function syncProgressFromTelegram() {
+      migrateLegacyProgress();
+      const localIds = state.learnedIds.slice();
+      const localXp = Number(state.xp) || 0;
+      const cloud = await readCloudProgress();
+      if (cloud) {
+        state.learnedIds = [...new Set([...cloud.learnedIds, ...localIds])];
+        state.xp = Math.max(Number(cloud.xp) || 0, localXp);
+      }
+      // First launch on Telegram: migrate existing browser progress into the user's Telegram cloud.
+      // If cloud data already exists, merge it with local progress instead of resetting either side.
+      saveProgress();
+    }
+
+    const saved = loadProgress();
+
+    let state = {
+      mode: "mastery",
+      xp: saved.xp,
+      learnedIds: saved.learnedIds,
+      listCat: "all",
+      listFilter: "all",
+      listQuery: "",
+      checkCat: "vocab",
+      checkOnlyUnlearned: true,
+      currentCheckItem: null,
+      defShowRu: true
+    };
+
+    const stage = document.getElementById("stage");
+    const learnedPill = document.getElementById("learnedPill");
+    const leftPill = document.getElementById("leftPill");
+    const xpPill = document.getElementById("xpPill");
+    const progText = document.getElementById("progText");
+    const progBar = document.getElementById("progBar");
+    const masterySummary = document.getElementById("masterySummary");
+
+    function isLearned(id) {
+      return state.learnedIds.includes(id);
+    }
+
+    function allCatalogItemsLearned() {
+      return ALL_ITEMS.length > 0 && ALL_ITEMS.every(item => isLearned(item.id));
+    }
+
+    function allTasksLearned() {
+      const taskItems = ALL_ITEMS.filter(item => TASK_CATEGORIES.includes(item.cat));
+      return taskItems.length > 0 && taskItems.every(item => isLearned(item.id));
+    }
+
+    function renderCompletion() {
+      stage.innerHTML = `
+        <div class="completion-card">
+          <img src="./completion-kittens.png" alt="Два милых котёнка с цветами и поздравлением для Ксюши" />
+          <div class="completion-note">
+            Ксюша, ты самая умница на свете! 🌸 Ты проделала огромную работу, и теперь самое время поверить в себя! Ты обязательно сдашь все-все экзамены, покажешь, на что способна, и добьёшься своих целей. Не переживай из-за сложных вопросов и не бойся ошибок — каждый пройденный этап сделал тебя сильнее и увереннее. Пусть на экзаменах тебе попадутся знакомые слова и задания, память не подводит, а удача всегда будет рядом! Ты справишься! Мы в тебя верим! Ксюша — ты сможешь всё! 🐱🌷
+          </div>
+          <div class="completion-actions">
+            <button class="btn" id="completionReviewBtn">Вернуться к прогрессу</button>
+            <button class="btn secondary" id="completionPracticeBtn">Повторить задания</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("completionReviewBtn").onclick = () => switchMode("mastery");
+      document.getElementById("completionPracticeBtn").onclick = () => switchMode("def");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function maybeShowCompletion() {
+      if (allTasksLearned()) {
+        // The assessed task set is complete; vocabulary and idioms remain separate.
+        // Defer until the current quiz handler has finished updating its feedback.
+        setTimeout(renderCompletion, 0);
+      }
+    }
+
+    function setLearned(id, learnedFlag) {
+      const idx = state.learnedIds.indexOf(id);
+      if (learnedFlag && idx === -1) {
+        state.learnedIds.push(id);
+        state.xp += 10;
+      } else if (!learnedFlag && idx !== -1) {
+        state.learnedIds.splice(idx, 1);
+      }
+      saveProgress();
+      updateHud();
+      if (learnedFlag) maybeShowCompletion();
+    }
+
+    function getCatStats(catKey) {
+      const pool = catKey === "all" ? ALL_ITEMS : ALL_ITEMS.filter(x => x.cat === catKey);
+      const total = pool.length;
+      const learned = pool.filter(x => isLearned(x.id)).length;
+      const left = total - learned;
+      const pct = total ? Math.round((learned / total) * 100) : 0;
+      return { total, learned, left, pct };
+    }
+
+    function getGroupStats(catKeys) {
+      const pool = ALL_ITEMS.filter(x => catKeys.includes(x.cat));
+      const total = pool.length;
+      const learned = pool.filter(x => isLearned(x.id)).length;
+      const left = total - learned;
+      const pct = total ? Math.round((learned / total) * 100) : 0;
+      return { total, learned, left, pct };
+    }
+
+    function updateHud() {
+      const tasksSt = getGroupStats([
+        "mcq",
+        "definitions_quiz",
+        "idioms_gap",
+        "idioms_context",
+        "prepositions",
+        "synonyms_antonyms",
+        "translations",
+        "grammar"
+      ]);
+      const allSt = getCatStats("all");
+
+      tasksPill.textContent = `Задания: ${tasksSt.learned}/${tasksSt.total} (${tasksSt.pct}%)`;
+      xpPill.textContent = `XP: ${state.xp}`;
+
+      masterySummary.textContent =
+        `Выполнено заданий: ${tasksSt.learned}/${tasksSt.total} (${tasksSt.pct}%)`;
+      progText.textContent = `${tasksSt.pct}%`;
+      progBar.style.width = `${tasksSt.pct}%`;
+    }
+
+    function randItem(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function renderMastery() {
+      const tasksSt = getGroupStats([
+        "mcq",
+        "definitions_quiz",
+        "idioms_gap",
+        "idioms_context",
+        "prepositions",
+        "synonyms_antonyms",
+        "translations",
+        "grammar"
+      ]);
+
+      const summaryCardsHtml = `
+        <div class="mastery-grid" style="margin-bottom:12px;">
+          <div class="cat-card">
+            <div class="cat-head"><span>Общий прогресс по заданиям</span><span>${tasksSt.learned} / ${tasksSt.total}</span></div>
+            <div class="cat-meta">Выполнено/выучено: <b>${tasksSt.learned}</b> · Осталось: <b>${tasksSt.left}</b> (${tasksSt.pct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${tasksSt.pct}%"></div></div>
+          </div>
+        </div>
+      `;
+
+      let catsHtml = `<div class="mastery-grid">`;
+      CATEGORIES.filter(c => !["vocab", "idioms"].includes(c.key)).forEach(c => {
+        const s = getCatStats(c.key);
+        catsHtml += `
+          <div class="cat-card">
+            <div class="cat-head">
+              <span>${c.label}</span>
+              <span>${s.learned} / ${s.total}</span>
+            </div>
+            <div class="cat-meta">Выучено: <b>${s.learned}</b> · Осталось: <b>${s.left}</b> (${s.pct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${s.pct}%"></div></div>
+          </div>
+        `;
+      });
+      catsHtml += `</div>`;
+
+      const filtered = ALL_ITEMS.filter(item => {
+        if (state.listCat !== "all" && item.cat !== state.listCat) return false;
+        const okLearned = isLearned(item.id);
+        if (state.listFilter === "learned" && !okLearned) return false;
+        if (state.listFilter === "unlearned" && okLearned) return false;
+        if (state.listQuery.trim()) {
+          const q = state.listQuery.trim().toLowerCase();
+          return item.title.toLowerCase().includes(q) || item.tr.toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      const shown = filtered.slice(0, 60);
+      const rowsHtml = shown.map(item => {
+        const ok = isLearned(item.id);
+        return `
+          <div class="item-row">
+            <div class="item-main">
+              <div class="item-title">
+                ${item.title}
+                <span class="${ok ? "badge-learned" : "badge-unlearned"}">${ok ? "Выучено" : "Не выучено"}</span>
+              </div>
+              <div class="item-tr">${item.tr}</div>
+              <div class="item-sub">${item.catLabel} · ${item.sub}</div>
+            </div>
+            <div class="mini-actions">
+              <button class="mini-btn ${ok ? "" : "ok"}" data-toggle-id="${item.id}">
+                ${ok ? "Снять отметку" : "Выучил"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      stage.innerHTML = `
+        <div class="tag">Прогресс и список слов / идиом</div>
+        <div class="prompt-main">Выполнено заданий: ${tasksSt.learned} из ${tasksSt.total} (${tasksSt.pct}%).</div>
+        <div class="prompt-sub">Список слов и идиом оставлен для просмотра и поиска, но отдельные счётчики прогресса больше не отображаются.</div>
+
+        <div class="actions" style="margin-bottom: 12px;">
+          <button class="btn" id="goCheckBtn">Проверить конкретные слова / идиомы</button>
+          <button class="btn secondary" id="resetProgressBtn">Сбросить прогресс</button>
+        </div>
+
+        ${summaryCardsHtml}
+        ${catsHtml}
+
+        <div style="margin-top: 16px;">
+          <div class="prompt-main" style="font-size:15px;">Список записей (${filtered.length} найдено, показано ${shown.length})</div>
+          <select id="catSelect">
+            <option value="all" ${state.listCat === "all" ? "selected" : ""}>Все разделы</option>
+            ${CATEGORIES.map(c => {
+              const s = getCatStats(c.key);
+              return `<option value="${c.key}" ${state.listCat === c.key ? "selected" : ""}>${c.label}</option>`;
+            }).join("")}
+          </select>
+
+          <div class="filter-row">
+            <button class="chip ${state.listFilter === "all" ? "active" : ""}" data-lfilter="all">Все</button>
+            <button class="chip ${state.listFilter === "unlearned" ? "active" : ""}" data-lfilter="unlearned">Осталось выучить</button>
+            <button class="chip ${state.listFilter === "learned" ? "active" : ""}" data-lfilter="learned">Уже выучено</button>
+          </div>
+
+          <input type="text" id="listSearch" value="${state.listQuery.replace(/"/g, "&quot;")}" placeholder="Фильтр по слову, идиоме или переводу..." />
+          <div>${rowsHtml || `<div class="prompt-sub">Ничего не найдено по текущему фильтру.</div>`}</div>
+        </div>
+      `;
+
+      document.getElementById("goCheckBtn").onclick = () => switchMode("check");
+      document.getElementById("resetProgressBtn").onclick = () => {
+        state.learnedIds = [];
+        state.xp = 0;
+        saveProgress();
+        updateHud();
+        renderMastery();
+      };
+      document.getElementById("catSelect").onchange = (e) => {
+        state.listCat = e.target.value;
+        renderMastery();
+      };
+      document.querySelectorAll("[data-lfilter]").forEach(btn => {
+        btn.onclick = () => {
+          state.listFilter = btn.dataset.lfilter;
+          renderMastery();
+        };
+      });
+      document.getElementById("listSearch").oninput = (e) => {
+        state.listQuery = e.target.value;
+        renderMastery();
+      };
+      stage.querySelectorAll("[data-toggle-id]").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.toggleId;
+          setLearned(id, !isLearned(id));
+          renderMastery();
+        };
+      });
+    }
+
+    function pickCheckItem() {
+      let pool = ALL_ITEMS.filter(x => state.checkCat === "all" || x.cat === state.checkCat);
+      if (state.checkOnlyUnlearned) {
+        const unl = pool.filter(x => !isLearned(x.id));
+        if (unl.length > 0) pool = unl;
+      }
+      if (!pool.length) pool = ALL_ITEMS;
+      state.currentCheckItem = randItem(pool);
+    }
+
+    function renderSpecificCheck() {
+      if (!state.currentCheckItem) pickCheckItem();
+      const item = state.currentCheckItem;
+      const catStats = getCatStats(state.checkCat);
+      const alreadyOk = isLearned(item.id);
+
+      stage.innerHTML = `
+        <div class="tag">Проверка конкретных слов и идиом</div>
+        <div class="prompt-sub">Выбрано: <b>${state.checkCat === "all" ? "Все разделы" : CATEGORIES.find(c => c.key === state.checkCat)?.label}</b> · Выучено: <b>${catStats.learned}/${catStats.total}</b> · Осталось: <b>${catStats.left}</b></div>
+
+        <select id="checkCatSelect">
+          <option value="vocab" ${state.checkCat === "vocab" ? "selected" : ""}>Слова и выражения (vocab)</option>
+          <option value="idioms" ${state.checkCat === "idioms" ? "selected" : ""}>Идиомы (idioms)</option>
+          <option value="idioms_gap" ${state.checkCat === "idioms_gap" ? "selected" : ""}>Идиомы с пропуском</option>
+          <option value="idioms_context" ${state.checkCat === "idioms_context" ? "selected" : ""}>Идиомы в контексте</option>
+          <option value="definitions_quiz" ${state.checkCat === "definitions_quiz" ? "selected" : ""}>Определения</option>
+          <option value="prepositions" ${state.checkCat === "prepositions" ? "selected" : ""}>Предлоги</option>
+          <option value="synonyms_antonyms" ${state.checkCat === "synonyms_antonyms" ? "selected" : ""}>Синонимы и Антонимы</option>
+          <option value="translations" ${state.checkCat === "translations" ? "selected" : ""}>Перевод предложений</option>
+          <option value="all" ${state.checkCat === "all" ? "selected" : ""}>Все разделы сразу</option>
+        </select>
+
+        <div class="filter-row">
+          <button class="chip ${state.checkOnlyUnlearned ? "active" : ""}" id="onlyUnlBtn">Только невыученные</button>
+          <button class="chip ${!state.checkOnlyUnlearned ? "active" : ""}" id="allPoolBtn">Любые из раздела</button>
+        </div>
+
+        <div class="check-box">
+          <div class="prompt-sub" style="margin-bottom:6px;">Значение / перевод / подсказка:</div>
+          <div class="prompt-main">${item.hint}</div>
+          <div class="prompt-sub" style="margin-bottom:10px;">Раздел: ${item.catLabel} ${alreadyOk ? '<span class="badge-learned">Уже выучено</span>' : '<span class="badge-unlearned">Не выучено</span>'}</div>
+          <input type="text" id="checkAnswerInput" placeholder="Напиши слово, фразу или идиому на английском..." />
+          <div class="actions">
+            <button class="btn" id="checkVerifyBtn">Проверить знание</button>
+            <button class="btn secondary" id="checkRevealBtn">Показать ответ</button>
+            <button class="btn secondary" id="checkNextBtn">Другое слово/идиома</button>
+          </div>
+          <div id="checkFb"></div>
+        </div>
+      `;
+
+      document.getElementById("checkCatSelect").onchange = (e) => {
+        state.checkCat = e.target.value;
+        pickCheckItem();
+        renderSpecificCheck();
+      };
+      document.getElementById("onlyUnlBtn").onclick = () => {
+        state.checkOnlyUnlearned = true;
+        pickCheckItem();
+        renderSpecificCheck();
+      };
+      document.getElementById("allPoolBtn").onclick = () => {
+        state.checkOnlyUnlearned = false;
+        pickCheckItem();
+        renderSpecificCheck();
+      };
+
+      const inp = document.getElementById("checkAnswerInput");
+      const fb = document.getElementById("checkFb");
+
+      document.getElementById("checkVerifyBtn").onclick = () => {
+        const userVal = inp.value.trim().toLowerCase();
+        if (!userVal) return;
+        const cleanAns = String(item.answer).toLowerCase();
+        const normUser = userVal.replace(/^(to\s+|a\s+|an\s+|the\s+)/i, "").trim();
+        const normAns = cleanAns.replace(/^(to\s+|a\s+|an\s+|the\s+)/i, "").trim();
+
+        const exactOrCore =
+          userVal === cleanAns ||
+          normUser === normAns ||
+          (normAns.length >= 4 && (cleanAns.includes(userVal) || userVal.includes(normAns)));
+
+        if (exactOrCore) {
+          setLearned(item.id, true);
+          fb.className = "feedback ok";
+          fb.innerHTML = `<b>Знаешь!</b> Эталон: <code>${item.answer}</code>. Запись отмечена как <b>Выучено</b> (+10 XP).`;
+        } else {
+          fb.className = "feedback bad";
+          fb.innerHTML = `<b>Пока не совпало.</b> Правильный вариант: <code>${item.answer}</code> (${item.tr}).`;
+        }
+      };
+
+      document.getElementById("checkRevealBtn").onclick = () => {
+        fb.className = "feedback ok";
+        fb.innerHTML = `<b>Ответ:</b> <code>${item.answer}</code> — ${item.tr}`;
+      };
+
+      document.getElementById("checkNextBtn").onclick = () => {
+        pickCheckItem();
+        renderSpecificCheck();
+      };
+    }
+
+    function renderMcq(tag, mainHtml, subHtml, options, correctAnswer, explanation, itemId) {
+      const safeOpts = Array.isArray(options) && options.length
+        ? options.map(String)
+        : ["Вариант A", "Вариант B", "Вариант C", "Вариант D"];
+      const shuffled = shuffle(safeOpts);
+      const norm = (s) => String(s || "").replace(/^[A-Da-d][.)]\s*/, "").trim().toLowerCase();
+      const targetNorm = norm(correctAnswer);
+
+      stage.innerHTML = `
+        <div class="tag">${tag}</div>
+        <div class="prompt-main">${mainHtml}</div>
+        <div class="prompt-sub">${subHtml}</div>
+        <div class="options" id="opts"></div>
+        <div id="fb"></div>
+      `;
+      const optsBox = document.getElementById("opts");
+      const fbBox = document.getElementById("fb");
+      const letters = ["A", "B", "C", "D"];
+
+      shuffled.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.dataset.optValue = opt;
+        btn.textContent = `${letters[idx] || idx + 1}. ${opt}`;
+        btn.onclick = () => {
+          const allBtns = optsBox.querySelectorAll("button");
+          allBtns.forEach(b => b.disabled = true);
+          const isOk = norm(opt) === targetNorm || norm(btn.textContent) === targetNorm;
+          if (isOk) {
+            btn.classList.add("correct");
+            if (itemId) setLearned(itemId, true);
+            else { state.xp += 15; saveProgress(); updateHud(); }
+            fbBox.className = "feedback ok";
+            fbBox.innerHTML = `<b>Верно (+10 XP).</b> ${explanation}`;
+          } else {
+            btn.classList.add("wrong");
+            allBtns.forEach(b => {
+              if (norm(b.dataset.optValue) === targetNorm) b.classList.add("correct");
+            });
+            fbBox.className = "feedback bad";
+            fbBox.innerHTML = `<b>Неверно.</b> ${explanation}`;
+          }
+          const nextBtn = document.createElement("button");
+          nextBtn.className = "btn";
+          nextBtn.style.marginTop = "10px";
+          nextBtn.textContent = "Дальше";
+          nextBtn.onclick = nextTask;
+          fbBox.appendChild(nextBtn);
+        };
+        optsBox.appendChild(btn);
+      });
+    }
+
+    function runDef() {
+      const pool = DB.definitions_quiz;
+      const idx = nextUnlearnedIndex("definitions_quiz", pool);
+      const item = pool[idx];
+      const showRu = !!state.defShowRu;
+      const others = shuffle(pool.filter(x => x.term !== item.term)).slice(0, 3).map(x => x.def);
+      const shuffled = shuffle([item.def, ...others]);
+
+      stage.innerHTML = `
+        <div class="filter-row" style="margin-bottom: 12px;">
+          <button class="chip ${showRu ? "active" : ""}" id="defWithRuBtn">С переводом</button>
+          <button class="chip ${!showRu ? "active" : ""}" id="defNoRuBtn">Без перевода</button>
+        </div>
+        <div class="tag">${showRu ? "Слово ↔ Определение · С переводом" : "Слово ↔ Определение · Без перевода"}</div>
+        <div class="prompt-main"><code>${item.term}</code></div>
+        <div class="prompt-sub">${showRu ? `Перевод: ${item.ru}` : "Перевод скрыт — выбери определение по смыслу слова"}</div>
+        <div class="options" id="opts"></div>
+        <div id="fb"></div>
+      `;
+
+      document.getElementById("defWithRuBtn").onclick = () => {
+        state.defShowRu = true;
+        runDef();
+      };
+      document.getElementById("defNoRuBtn").onclick = () => {
+        state.defShowRu = false;
+        runDef();
+      };
+
+      const optsBox = document.getElementById("opts");
+      const fbBox = document.getElementById("fb");
+      const letters = ["A", "B", "C", "D"];
+      const explanation = `<b>${item.term}</b> — ${item.def} (${item.ru})`;
+      const itemId = catalogItemId("definitions_quiz", idx);
+
+      shuffled.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = `${letters[i] || i + 1}. ${opt}`;
+        btn.onclick = () => {
+          const allBtns = optsBox.querySelectorAll("button");
+          allBtns.forEach(b => b.disabled = true);
+          const isOk = opt === item.def;
+          if (isOk) {
+            btn.classList.add("correct");
+            setLearned(itemId, true);
+            fbBox.className = "feedback ok";
+            fbBox.innerHTML = `<b>Верно (+10 XP).</b> ${explanation}`;
+          } else {
+            btn.classList.add("wrong");
+            allBtns.forEach(b => {
+              if (b.textContent.endsWith(item.def)) b.classList.add("correct");
+            });
+            fbBox.className = "feedback bad";
+            fbBox.innerHTML = `<b>Неверно.</b> ${explanation}`;
+          }
+          const nextBtn = document.createElement("button");
+          nextBtn.className = "btn";
+          nextBtn.style.marginTop = "10px";
+          nextBtn.textContent = "Дальше";
+          nextBtn.onclick = nextTask;
+          fbBox.appendChild(nextBtn);
+        };
+        optsBox.appendChild(btn);
+      });
+    }
+
+    function runIdiom() {
+      const picked = nextUnlearnedFromPools([
+        { cat: "idioms_gap", pool: DB.idioms_gap || [] },
+        { cat: "idioms_context", pool: DB.idioms_context || [] }
+      ]);
+      if (!picked) {
+        stage.innerHTML = `<div class="prompt-sub">В этом разделе пока нет заданий.</div>`;
+        return;
+      }
+      const item = picked.item;
+      const isContext = picked.cat === "idioms_context";
+      renderMcq(
+        isContext ? "Идиомы по смыслу" : "Пропуск в идиоме",
+        item.sentence.replace("______", "<b>______</b>"),
+        `Смысл: ${item.ru}`,
+        item.options,
+        item.answer,
+        `Ответ: <b>${item.answer}</b> — ${item.ru}`,
+        picked.id
+      );
+    }
+
+    function runPrep() {
+      const pool = DB.prepositions || [];
+      const idx = nextUnlearnedIndex("prepositions", pool);
+      if (idx < 0) return;
+      const item = pool[idx];
+      renderMcq(
+        "Предлоги",
+        item.q.replace("___", "<b>___</b>"),
+        `Значение: ${item.ru}`,
+        item.options,
+        item.answer,
+        `Предлог: <b>${item.answer}</b> — ${item.ru}`,
+        catalogItemId("prepositions", idx)
+      );
+    }
+
+    function runSynAnt() {
+      const pool = DB.synonyms_antonyms || [];
+      const idx = nextUnlearnedIndex("synonyms_antonyms", pool);
+      if (idx < 0) return;
+      const item = pool[idx];
+      renderMcq(
+        `${item.mode}`,
+        `К слову/фразе: <b>${item.word}</b>`,
+        `Ориентир: ${item.ru}`,
+        item.options,
+        item.answer,
+        `${item.mode} для <b>${item.word}</b>: <b>${item.answer}</b> (${item.ru})`,
+        catalogItemId("synonyms_antonyms", idx)
+      );
+    }
+
+    function runTranslation() {
+      const pool = DB.translations || [];
+      const idx = nextUnlearnedIndex("translations", pool);
+      if (idx < 0) return;
+      const item = pool[idx];
+      stage.innerHTML = `
+        <div class="tag">Перевод предложений</div>
+        <div class="prompt-main">${item.ru}</div>
+        <div class="prompt-sub">Опорная лексика: <code>${item.key_terms.join(", ")}</code></div>
+        <textarea id="trInput" placeholder="Напиши перевод на английском..."></textarea>
+        <div class="actions">
+          <button class="btn" id="trCheck">Проверить</button>
+          <button class="btn secondary" id="trShow">Показать эталон</button>
+          <button class="btn secondary" id="trNext">Следующее</button>
+        </div>
+        <div id="fb"></div>
+      `;
+      const fbBox = document.getElementById("fb");
+      const trInput = document.getElementById("trInput");
+
+      document.getElementById("trCheck").onclick = () => {
+        const val = trInput.value.trim().toLowerCase();
+        if (!val) return;
+        const matched = item.key_terms.filter(t =>
+          t.split(/\s+/).some(w => w.length > 3 && val.includes(w.toLowerCase()))
+        );
+        const ratio = matched.length / Math.max(item.key_terms.length, 1);
+        if (ratio >= 0.4) setLearned(catalogItemId("translations", idx), true);
+        fbBox.className = ratio >= 0.4 ? "feedback ok" : "feedback bad";
+        fbBox.innerHTML = `
+          <div><b>Эталон:</b> <code>${item.en_model}</code></div>
+          <div style="margin-top:6px;"><b>Ключевые выражения:</b> ${item.key_terms.join(", ")}</div>
+        `;
+      };
+
+      document.getElementById("trShow").onclick = () => {
+        fbBox.className = "feedback ok";
+        fbBox.innerHTML = `<div><b>Эталон:</b> <code>${item.en_model}</code></div>`;
+      };
+
+      document.getElementById("trNext").onclick = runTranslation;
+    }
+
+    function runSearch() {
+      stage.innerHTML = `
+        <div class="tag">Поиск по базе</div>
+        <div class="prompt-sub">Словарь (${DB.vocab.length}) и идиомы (${DB.idioms.length})</div>
+        <input type="text" id="searchBox" placeholder="Введи слово, перевод или идиому..." />
+        <div class="search-results" id="searchResults"></div>
+      `;
+      const box = document.getElementById("searchBox");
+      const res = document.getElementById("searchResults");
+
+      function drawMatches(q) {
+        const needle = q.trim().toLowerCase();
+        if (!needle) {
+          res.innerHTML = `<div class="prompt-sub">Начни вводить запрос для поиска по всей базе.</div>`;
+          return;
+        }
+        const out = [];
+        for (const v of DB.vocab) {
+          if (v.term.toLowerCase().includes(needle) || v.ru.toLowerCase().includes(needle)) {
+            out.push(`<div class="search-item"><span class="term">${v.term}</span>${v.ipa ? `<span class="ipa">${v.ipa}</span>` : ""}<div>${v.ru}</div><div class="topic">${v.topic}</div></div>`);
+            if (out.length >= 20) break;
+          }
+        }
+        for (const idi of DB.idioms) {
+          if (out.length >= 25) break;
+          if (idi.term.toLowerCase().includes(needle) || idi.ru.toLowerCase().includes(needle)) {
+            out.push(`<div class="search-item"><span class="term">${idi.term}</span><div>${idi.ru}</div><div class="topic">Идиома</div></div>`);
+          }
+        }
+        res.innerHTML = out.length ? out.join("") : `<div class="prompt-sub">Совпадений не найдено.</div>`;
+      }
+
+      box.addEventListener("input", e => drawMatches(e.target.value));
+      drawMatches("");
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      nextTask();
+    }
+
+    function runMcq() {
+      const pool = Array.isArray(DB.mcq) ? DB.mcq : [];
+      if (!pool.length) {
+        stage.innerHTML = `<div class="prompt-sub">Раздел MCQ пуст.</div>`;
+        return;
+      }
+      const idx = nextUnlearnedIndex("mcq", pool);
+      const item = pool[idx] || {};
+      let rawOpts = [];
+      let resolvedAnswer = "";
+
+      const readChoice = (o) => o && typeof o === "object"
+        ? String(o.text || o.label || o.value || "")
+        : String(o ?? "");
+
+      if (Array.isArray(item.options)) {
+        rawOpts = item.options.map(readChoice).filter(Boolean);
+      } else if (Array.isArray(item.choices)) {
+        rawOpts = item.choices.map(readChoice).filter(Boolean);
+      } else if (item.options && typeof item.options === "object") {
+        const entries = Object.entries(item.options).filter(([, value]) => value != null && String(value).trim());
+        entries.sort(([a], [b]) => {
+          const order = { a: 0, b: 1, c: 2, d: 3 };
+          return (order[String(a).toLowerCase()] ?? 99) - (order[String(b).toLowerCase()] ?? 99);
+        });
+        rawOpts = entries.map(([, value]) => String(value));
+        const answerKey = String(item.answer_key || item.answer || "").trim().toLowerCase();
+        const keyed = entries.find(([key]) => String(key).toLowerCase() === answerKey);
+        if (keyed) resolvedAnswer = String(keyed[1]);
+      }
+
+      if (!resolvedAnswer) {
+        const answer = item.answer;
+        if (typeof answer === "number" && rawOpts[answer] !== undefined) {
+          resolvedAnswer = rawOpts[answer];
+        } else if (typeof answer === "string") {
+          const trimmed = answer.trim();
+          const letterMap = { a: 0, b: 1, c: 2, d: 3 };
+          const letter = trimmed.toLowerCase();
+          if (letterMap[letter] !== undefined && rawOpts[letterMap[letter]] !== undefined) {
+            resolvedAnswer = rawOpts[letterMap[letter]];
+          } else {
+            resolvedAnswer = trimmed;
+          }
+        }
+      }
+
+      if (!rawOpts.length || !resolvedAnswer || !rawOpts.some(o => o.trim().toLowerCase() === resolvedAnswer.trim().toLowerCase())) {
+        stage.innerHTML = `
+          <div class="tag">Проверка задания</div>
+          <div class="prompt-main">Вопрос №${item.num || idx + 1} временно скрыт из-за ошибки в ключе ответа.</div>
+          <div class="prompt-sub">Такой вопрос не будет засчитан как правильный или неправильный. Проверьте базу данных.</div>
+          <button class="btn" id="skipInvalidMcq">Пропустить</button>
+        `;
+        document.getElementById("skipInvalidMcq").onclick = runMcq;
+        return;
+      }
+
+      const rawText = String(item.sentence || item.question || item.q || item.prompt || "Выберите правильный вариант");
+      const formattedText = rawText.replace(/_{3,}/g, (m) => `<b>${m}</b>`);
+      renderMcq(
+        item.block || item.topic || "Тесты MCQ",
+        formattedText,
+        `Вопрос №${item.num || idx + 1}`,
+        rawOpts,
+        resolvedAnswer,
+        `Правильный ответ: <b>${resolvedAnswer}</b>`,
+        catalogItemId("mcq", idx)
+      );
+    }
+
+    function runGrammar() {
+      const idx = nextUnlearnedIndex("grammar", GRAMMAR_QUESTIONS);
+      const item = GRAMMAR_QUESTIONS[idx];
+      const id = `grammar_${idx}`;
+      renderMcq("Грамматика · дополнительная практика", item.q, `Задание ${idx + 1} из ${GRAMMAR_QUESTIONS.length}`, item.options, item.answer, item.why, id);
+    }
+
+    function runAnalysis() {
+      const sections = DB.analysis_sections || [];
+      const coca = DB.coca_cola || "";
+      let groupsHtml = "";
+      sections.forEach(sec => {
+        groupsHtml += `<div class="prompt-main" style="font-size:15px;margin-top:8px;">${sec.title}</div>`;
+        (sec.groups || []).forEach(g => {
+          if (g.items && g.items.length) {
+            groupsHtml += `<div class="cat-card" style="margin-bottom:8px;">
+              <div class="cat-head"><span>${g.label}</span><span>${g.items.length}</span></div>
+              <ul style="margin:6px 0 0 18px;padding:0;font-size:13px;">
+                ${g.items.map(it => `<li style="margin-bottom:4px;">${it}</li>`).join("")}
+              </ul>
+            </div>`;
+          }
+        });
+      });
+
+      stage.innerHTML = `
+        <div class="tag">Анализ рекламы и разбор Coca-Cola</div>
+        <div class="prompt-main">Фразы для анализа, похвалы и критики рекламы</div>
+        <div>${groupsHtml}</div>
+        <div class="prompt-main" style="font-size:15px;margin-top:14px;">Разбор рекламы: Coca-Cola</div>
+        <div class="check-box" style="white-space:pre-line;font-size:13.5px;">${coca}</div>
+      `;
+    }
+
+    function nextTask() {
+      if (state.mode === "mastery") renderMastery();
+      else if (state.mode === "check") renderSpecificCheck();
+      else if (state.mode === "mcq") runMcq();
+      else if (state.mode === "def") runDef();
+      else if (state.mode === "idiom") runIdiom();
+      else if (state.mode === "prep") runPrep();
+      else if (state.mode === "synant") runSynAnt();
+      else if (state.mode === "trans") runTranslation();
+      else if (state.mode === "grammar") runGrammar();
+      else if (state.mode === "analysis") runAnalysis();
+      else if (state.mode === "search") runSearch();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.onclick = () => switchMode(btn.dataset.mode);
+    });
+
+    const flowerPalettes = [
+      { petal: "#e872a4", center: "#fde047" },
+      { petal: "#f48fb8", center: "#fef08a" },
+      { petal: "#c9487e", center: "#facc15" },
+      { petal: "#ffffff", center: "#e872a4" }
+    ];
+
+    function createFlowerSvg(palette) {
+      return `
+        <svg viewBox="0 0 48 48" width="100%" height="100%">
+          <g fill="${palette.petal}" stroke="#c9487e" stroke-width="1.2">
+            <ellipse cx="24" cy="10" rx="6.5" ry="9.5"/>
+            <ellipse cx="24" cy="38" rx="6.5" ry="9.5"/>
+            <ellipse cx="10" cy="24" rx="9.5" ry="6.5"/>
+            <ellipse cx="38" cy="24" rx="9.5" ry="6.5"/>
+            <ellipse cx="14.2" cy="14.2" rx="6" ry="8.5" transform="rotate(-45 14.2 14.2)"/>
+            <ellipse cx="33.8" cy="33.8" rx="6" ry="8.5" transform="rotate(-45 33.8 33.8)"/>
+            <ellipse cx="33.8" cy="14.2" rx="6" ry="8.5" transform="rotate(45 33.8 14.2)"/>
+            <ellipse cx="14.2" cy="33.8" rx="6" ry="8.5" transform="rotate(45 14.2 33.8)"/>
+          </g>
+          <circle cx="24" cy="24" r="5.5" fill="${palette.center}"/>
+        </svg>
+      `;
+    }
+
+    function spawnFlowerBurst(x, y, count = 11) {
+      const layer = document.getElementById("flowerBurstLayer");
+      if (!layer) return;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const dist = 34 + Math.random() * 54;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 10;
+        const size = 16 + Math.round(Math.random() * 11);
+        const rot = Math.round((Math.random() - 0.5) * 260);
+        const dur = 580 + Math.round(Math.random() * 260);
+        const endScale = (0.85 + Math.random() * 0.45).toFixed(2);
+        const palette = flowerPalettes[i % flowerPalettes.length];
+
+        const el = document.createElement("div");
+        el.className = "burst-petal-flower";
+        el.style.setProperty("--x", `${x}px`);
+        el.style.setProperty("--y", `${y}px`);
+        el.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+        el.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+        el.style.setProperty("--size", `${size}px`);
+        el.style.setProperty("--rot", `${rot}deg`);
+        el.style.setProperty("--dur", `${dur}ms`);
+        el.style.setProperty("--end-scale", endScale);
+        el.innerHTML = createFlowerSvg(palette);
+
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), dur + 60);
+      }
+    }
+
+    document.addEventListener("pointerdown", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      const rect = btn.getBoundingClientRect();
+      const x = e.clientX || rect.left + rect.width / 2;
+      const y = e.clientY || rect.top + rect.height / 2;
+      spawnFlowerBurst(x, y, btn.classList.contains("mode-btn") ? 12 : 9);
+    });
+
+    async function initApp() {
+      stage.innerHTML = `<div class="prompt-sub">Загрузка базы слов и идиом...</div>`;
+      try {
+        const resp = await fetch("./data.json", { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        DB = await resp.json();
+        const mcqIssues = (DB.mcq || []).filter((q) => {
+          const opts = Array.isArray(q.options) ? q.options.map(String) :
+            (q.options && typeof q.options === "object" ? Object.values(q.options).map(String) : []);
+          return !opts.length || !q.answer || !opts.some(o => o.trim().toLowerCase() === String(q.answer).trim().toLowerCase());
+        });
+        if (mcqIssues.length) throw new Error(`В базе ${mcqIssues.length} вопросов MCQ с некорректными ключами ответа.`);
+        buildCatalog();
+        await syncProgressFromTelegram();
+        updateHud();
+        nextTask();
+        if (allTasksLearned()) renderCompletion();
+      } catch (err) {
+        stage.innerHTML = `
+          <div class="tag">Ошибка загрузки</div>
+          <div class="prompt-main">Не удалось загрузить <code>data.json</code></div>
+          <div class="prompt-sub">Убедись, что файл <code>data.json</code> лежит рядом с <code>webapp.html</code> и открыт через веб-сервер (HTTP/HTTPS), а не как локальный <code>file://</code>.</div>
+        `;
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
