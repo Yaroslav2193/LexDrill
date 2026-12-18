@@ -563,7 +563,6 @@
       <button class="mode-btn" data-mode="analysis">Анализ рекламы и Coca-Cola</button>
       <button class="mode-btn" data-mode="synant">Синонимы и Антонимы</button>
       <button class="mode-btn" data-mode="trans">Перевод предложений</button>
-      <button class="mode-btn" data-mode="grammar">Грамматика (30)</button>
       <button class="mode-btn" data-mode="search">Поиск по базе</button>
     </div>
 
@@ -588,40 +587,6 @@
       tg.expand();
     }
 
-    // Дополнительные грамматические упражнения. Это учебные задания, не официальный банк экзамена.
-    const GRAMMAR_QUESTIONS = [
-      {q:"She ___ to school every day.", options:["go","goes","going","gone"], answer:"goes", why:"В Present Simple с he/she/it к смысловому глаголу добавляется -s."},
-      {q:"They ___ dinner when I called.", options:["have","were having","are having","has"], answer:"were having", why:"Длительное действие в прошлом: Past Continuous."},
-      {q:"I have lived here ___ 2020.", options:["for","since","from","during"], answer:"since", why:"Since указывает начальную точку периода."},
-      {q:"There isn't ___ milk left.", options:["many","a few","much","few"], answer:"much", why:"Much употребляется с неисчисляемыми существительными."},
-      {q:"If it rains, we ___ at home.", options:["stay","will stay","would stayed","stayed"], answer:"will stay", why:"Первый тип условных предложений: If + Present Simple, will + infinitive."},
-      {q:"This book ___ by millions of people.", options:["reads","is read","読まれる","read"], answer:"is read", why:"Страдательный залог в Present Simple: am/is/are + V3."},
-      {q:"She is interested ___ learning languages.", options:["on","at","in","for"], answer:"in", why:"Устойчивое сочетание: interested in."},
-      {q:"He ___ finished his homework yet.", options:["haven't","hasn't","didn't","isn't"], answer:"hasn't", why:"Yet часто используется в отрицаниях Present Perfect."},
-      {q:"You ___ wear a seat belt. It's the law.", options:["might","must","could","would"], answer:"must", why:"Must выражает обязательство."},
-      {q:"This is ___ most interesting part.", options:["a","an","the","—"], answer:"the", why:"Перед превосходной степенью обычно используется the."},
-      {q:"I enjoy ___ books in English.", options:["read","to read","reading","reads"], answer:"reading", why:"После enjoy используется герундий с окончанием -ing."},
-      {q:"By the time we arrived, the film ___.", options:["starts","has started","had started","was start"], answer:"had started", why:"Более раннее действие в прошлом — Past Perfect."},
-      {q:"There are ___ students in the classroom today.", options:["less","fewer","little","much"], answer:"fewer", why:"Fewer употребляется с исчисляемыми существительными во множественном числе."},
-      {q:"She speaks English ___ than her brother.", options:["fluent","more fluently","most fluently","fluency"], answer:"more fluently", why:"Сравнительная степень наречия fluently — more fluently."},
-      {q:"Neither Tom nor his friends ___ ready.", options:["is","was","are","be"], answer:"are", why:"При neither...nor согласование обычно идёт с ближайшим подлежащим: friends."},
-      {q:"I wish I ___ more free time.", options:["have","had","will have","am having"], answer:"had", why:"После I wish для желания о настоящем используется Past Simple."},
-      {q:"The meeting was cancelled ___ the bad weather.", options:["because","because of","although","despite of"], answer:"because of", why:"Because of употребляется перед существительным или именной группой."},
-      {q:"He asked me where I ___.", options:["live","did I live","lived","do I live"], answer:"lived", why:"В косвенном вопросе используется прямой порядок слов и согласование времён."},
-      {q:"You ___ have told me earlier. Now it's too late.", options:["should","shouldn't","can","may"], answer:"should", why:"Should have + V3 выражает совет или сожаление о прошлом."},
-      {q:"The woman ___ lives next door is a doctor.", options:["which","whose","who","where"], answer:"who", why:"Who относится к людям и вводит определительное придаточное."},
-      {q:"I look forward to ___ from you.", options:["hear","hearing","heard","be hear"], answer:"hearing", why:"В look forward to частица to является предлогом, поэтому далее герундий."},
-      {q:"If I ___ you, I would apologise.", options:["am","was","were","will be"], answer:"were", why:"Во втором типе условных предложений после if используется Past Simple; с I часто were."},
-      {q:"She has been working here ___ five years.", options:["since","for","from","by"], answer:"for", why:"For указывает продолжительность периода."},
-      {q:"The task was ___ difficult that nobody finished it.", options:["such","so","too","enough"], answer:"so", why:"Конструкция so + adjective + that."},
-      {q:"I would rather ___ at home tonight.", options:["stay","to stay","staying","stayed"], answer:"stay", why:"После would rather используется начальная форма глагола без to."},
-      {q:"Each of the students ___ a textbook.", options:["have","are having","has","were"], answer:"has", why:"Each грамматически требует глагол в единственном числе."},
-      {q:"The train ___ at 8:30 tomorrow morning.", options:["leave","leaves","leaving","left"], answer:"leaves", why:"Расписание и фиксированное время часто выражаются Present Simple."},
-      {q:"She succeeded ___ passing the exam.", options:["at","to","in","on"], answer:"in", why:"Устойчивое сочетание: succeed in doing something."},
-      {q:"No sooner had we arrived ___ it started to snow.", options:["when","than","then","that"], answer:"than", why:"Устойчивая конструкция: no sooner...than."},
-      {q:"The report ___ by Friday.", options:["must finish","must be finished","must finished","must be finish"], answer:"must be finished", why:"Модальный глагол + be + причастие прошедшего времени образуют пассив."}
-    ];
-
     const ALL_ITEMS = [];
     const CATEGORIES = [
       { key: "vocab", label: "Слова и выражения" },
@@ -633,7 +598,6 @@
       { key: "prepositions", label: "Предлоги" },
       { key: "synonyms_antonyms", label: "Синонимы и Антонимы" },
       { key: "translations", label: "Перевод предложений" },
-      { key: "grammar", label: "Грамматика (дополнительные задания)" }
     ];
 
     // These are the assessed exercise sections. Vocabulary and idioms are tracked
@@ -645,8 +609,7 @@
       "idioms_context",
       "prepositions",
       "synonyms_antonyms",
-      "translations",
-      "grammar"
+      "translations"
     ];
 
     function normalizedIdentity(value) {
@@ -857,9 +820,6 @@
         });
       });
 
-      GRAMMAR_QUESTIONS.forEach((x, idx) => {
-        ALL_ITEMS.push({ id: `grammar_${idx}`, legacyId: `grammar_${idx}`, sourceIndex: idx, cat: "grammar", catLabel: "Грамматика", title: x.q, tr: `${x.answer} — ${x.why}`, sub: "Дополнительная грамматика", answer: x.answer, hint: x.q });
-      });
     }
 
     function loadProgress() {
@@ -1058,8 +1018,7 @@
         "idioms_context",
         "prepositions",
         "synonyms_antonyms",
-        "translations",
-        "grammar"
+        "translations"
       ]);
       const allSt = getCatStats("all");
 
@@ -1093,8 +1052,7 @@
         "idioms_context",
         "prepositions",
         "synonyms_antonyms",
-        "translations",
-        "grammar"
+        "translations"
       ]);
 
       const summaryCardsHtml = `
@@ -1657,13 +1615,6 @@
       );
     }
 
-    function runGrammar() {
-      const idx = nextUnlearnedIndex("grammar", GRAMMAR_QUESTIONS);
-      const item = GRAMMAR_QUESTIONS[idx];
-      const id = `grammar_${idx}`;
-      renderMcq("Грамматика · дополнительная практика", item.q, `Задание ${idx + 1} из ${GRAMMAR_QUESTIONS.length}`, item.options, item.answer, item.why, id);
-    }
-
     function runAnalysis() {
       const sections = DB.analysis_sections || [];
       const coca = DB.coca_cola || "";
@@ -1700,7 +1651,6 @@
       else if (state.mode === "prep") runPrep();
       else if (state.mode === "synant") runSynAnt();
       else if (state.mode === "trans") runTranslation();
-      else if (state.mode === "grammar") runGrammar();
       else if (state.mode === "analysis") runAnalysis();
       else if (state.mode === "search") runSearch();
     }
