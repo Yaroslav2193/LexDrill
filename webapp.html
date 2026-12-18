@@ -602,6 +602,18 @@
       { key: "translations", label: "Перевод предложений" }
     ];
 
+    // These are the assessed exercise sections. Vocabulary and idioms are tracked
+    // separately and must not block the final exam-preparation celebration.
+    const TASK_CATEGORIES = [
+      "mcq",
+      "definitions_quiz",
+      "idioms_gap",
+      "idioms_context",
+      "prepositions",
+      "synonyms_antonyms",
+      "translations"
+    ];
+
     function normalizedIdentity(value) {
       return String(value ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
     }
@@ -937,11 +949,18 @@
       return ALL_ITEMS.length > 0 && ALL_ITEMS.every(item => isLearned(item.id));
     }
 
+    function allTasksLearned() {
+      const taskItems = ALL_ITEMS.filter(item => TASK_CATEGORIES.includes(item.cat));
+      return taskItems.length > 0 && taskItems.every(item => isLearned(item.id));
+    }
+
     function renderCompletion() {
       stage.innerHTML = `
         <div class="completion-card">
           <img src="./completion-kittens.png" alt="Два милых котёнка с цветами и поздравлением для Ксюши" />
-          <div class="completion-note">Ты прошла всю программу LexDrill: ${ALL_ITEMS.length} пунктов подготовки отмечены как выученные.</div>
+          <div class="completion-note">
+            Ксюша, ты самая умница на свете! 🌸 Ты проделала огромную работу, и теперь самое время поверить в себя! Ты обязательно сдашь все-все экзамены, покажешь, на что способна, и добьёшься своих целей. Не переживай из-за сложных вопросов и не бойся ошибок — каждый пройденный этап сделал тебя сильнее и увереннее. Пусть на экзаменах тебе попадутся знакомые слова и задания, память не подводит, а удача всегда будет рядом! Ты справишься! Мы в тебя верим! Ксюша — ты сможешь всё! 🐱🌷
+          </div>
           <div class="completion-actions">
             <button class="btn" id="completionReviewBtn">Вернуться к прогрессу</button>
             <button class="btn secondary" id="completionPracticeBtn">Повторить задания</button>
@@ -954,8 +973,9 @@
     }
 
     function maybeShowCompletion() {
-      if (allCatalogItemsLearned()) {
-        // Defer until the current quiz/list handler has finished updating its feedback.
+      if (allTasksLearned()) {
+        // The assessed task set is complete; vocabulary and idioms remain separate.
+        // Defer until the current quiz handler has finished updating its feedback.
         setTimeout(renderCompletion, 0);
       }
     }
@@ -1739,7 +1759,7 @@
         await syncProgressFromTelegram();
         updateHud();
         nextTask();
-        if (allCatalogItemsLearned()) renderCompletion();
+        if (allTasksLearned()) renderCompletion();
       } catch (err) {
         stage.innerHTML = `
           <div class="tag">Ошибка загрузки</div>
